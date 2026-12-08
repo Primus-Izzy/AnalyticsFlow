@@ -1,1434 +1,555 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <base target="_top">
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AnalyticsFlow - Analytics Connector</title>
-    
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            font-size: 14px;
-            line-height: 1.5;
-            color: #202124;
-            background-color: #fafafa;
-            overflow-x: hidden;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #ff9800 0%, #ff5722 100%);
-            color: white;
-            padding: 16px;
-            border-bottom: 1px solid #e0e0e0;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .header h1 {
-            font-size: 18px;
-            font-weight: 500;
-            margin: 0;
-            display: flex;
-            align-items: center;
-        }
-
-        .header .icon {
-            width: 20px;
-            height: 20px;
-            margin-right: 8px;
-            background: white;
-            border-radius: 4px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            color: #ff5722;
-            font-weight: bold;
-        }
-
-        .container {
-            padding: 16px;
-            max-width: 100%;
-        }
-
-        .section {
-            background: white;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            margin-bottom: 16px;
-            overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-        .section-header {
-            background: #f8f9fa;
-            padding: 12px 16px;
-            border-bottom: 1px solid #e0e0e0;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .section-content {
-            padding: 16px;
-        }
-
-        .form-group {
-            margin-bottom: 16px;
-        }
-
-        .form-group:last-child {
-            margin-bottom: 0;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 6px;
-            font-weight: 500;
-            color: #3c4043;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #dadce0;
-            border-radius: 4px;
-            font-size: 14px;
-            font-family: inherit;
-            background: white;
-            transition: border-color 0.2s;
-        }
-
-        input:focus, select:focus, textarea:focus {
-            outline: none;
-            border-color: #1a73e8;
-            box-shadow: 0 0 0 1px #1a73e8;
-        }
-
-        .button {
-            background: #1a73e8;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 4px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: background-color 0.2s;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-            min-height: 36px;
-        }
-
-        .button:hover {
-            background: #1557b0;
-        }
-
-        .button:disabled {
-            background: #f1f3f4;
-            color: #5f6368;
-            cursor: not-allowed;
-        }
-
-        .button.secondary {
-            background: white;
-            color: #1a73e8;
-            border: 1px solid #dadce0;
-        }
-
-        .button.secondary:hover {
-            background: #f8f9fa;
-        }
-
-        .button.success {
-            background: #34a853;
-        }
-
-        .button.success:hover {
-            background: #137333;
-        }
-
-        .button.warning {
-            background: #fbbc04;
-            color: #202124;
-        }
-
-        .button.warning:hover {
-            background: #f9ab00;
-        }
-
-        .button-group {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .tabs {
-            display: flex;
-            border-bottom: 1px solid #e0e0e0;
-            margin-bottom: 16px;
-            background: white;
-            border-radius: 8px 8px 0 0;
-        }
-
-        .tab {
-            flex: 1;
-            padding: 12px;
-            text-align: center;
-            background: #f8f9fa;
-            border: none;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 500;
-            color: #5f6368;
-            transition: all 0.2s;
-        }
-
-        .tab:first-child {
-            border-radius: 8px 0 0 0;
-        }
-
-        .tab:last-child {
-            border-radius: 0 8px 0 0;
-        }
-
-        .tab.active {
-            background: white;
-            color: #1a73e8;
-            border-bottom: 2px solid #1a73e8;
-        }
-
-        .tab-content {
-            display: none;
-        }
-
-        .tab-content.active {
-            display: block;
-        }
-
-        .property-list {
-            border: 1px solid #e0e0e0;
-            border-radius: 4px;
-            max-height: 200px;
-            overflow-y: auto;
-            background: white;
-        }
-
-        .property-item {
-            padding: 12px;
-            border-bottom: 1px solid #f1f3f4;
-            cursor: pointer;
-            transition: background-color 0.2s;
-        }
-
-        .property-item:last-child {
-            border-bottom: none;
-        }
-
-        .property-item:hover {
-            background: #f8f9fa;
-        }
-
-        .property-item.selected {
-            background: #e8f0fe;
-            border-left: 3px solid #1a73e8;
-        }
-
-        .property-name {
-            font-weight: 500;
-            color: #202124;
-            margin-bottom: 4px;
-        }
-
-        .property-details {
-            font-size: 12px;
-            color: #5f6368;
-        }
-
-        .property-type {
-            display: inline-block;
-            background: #e8f0fe;
-            color: #1a73e8;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-size: 11px;
-            font-weight: 500;
-            margin-left: 8px;
-        }
-
-        .metrics-selector, .dimensions-selector {
-            border: 1px solid #e0e0e0;
-            border-radius: 4px;
-            background: #f8f9fa;
-            padding: 8px;
-            max-height: 150px;
-            overflow-y: auto;
-        }
-
-        .metric-item, .dimension-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 4px;
-            margin-bottom: 4px;
-        }
-
-        .metric-item:last-child, .dimension-item:last-child {
-            margin-bottom: 0;
-        }
-
-        .metric-item input, .dimension-item input {
-            width: auto;
-            margin: 0;
-        }
-
-        .metric-item label, .dimension-item label {
-            margin: 0;
-            font-weight: normal;
-            cursor: pointer;
-            font-size: 13px;
-        }
-
-        .metric-description, .dimension-description {
-            font-size: 11px;
-            color: #5f6368;
-            margin-left: 20px;
-            margin-top: 2px;
-        }
-
-        .date-range-options {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-
-        .date-range-option {
-            padding: 8px 12px;
-            border: 1px solid #e0e0e0;
-            border-radius: 4px;
-            cursor: pointer;
-            text-align: center;
-            font-size: 12px;
-            transition: all 0.2s;
-            background: white;
-        }
-
-        .date-range-option:hover {
-            border-color: #1a73e8;
-            background: #f8f9ff;
-        }
-
-        .date-range-option.selected {
-            border-color: #1a73e8;
-            background: #e8f0fe;
-            color: #1a73e8;
-            font-weight: 500;
-        }
-
-        .date-inputs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-
-        .stat-card {
-            background: white;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            padding: 16px;
-            text-align: center;
-        }
-
-        .stat-number {
-            font-size: 20px;
-            font-weight: 500;
-            margin-bottom: 4px;
-        }
-
-        .stat-number.reports {
-            color: #1a73e8;
-        }
-
-        .stat-number.refreshes {
-            color: #34a853;
-        }
-
-        .stat-label {
-            font-size: 11px;
-            color: #5f6368;
-            text-transform: uppercase;
-            font-weight: 500;
-        }
-
-        .report-list {
-            max-height: 200px;
-            overflow-y: auto;
-            border: 1px solid #e0e0e0;
-            border-radius: 4px;
-            background: white;
-        }
-
-        .report-item {
-            padding: 12px;
-            border-bottom: 1px solid #f1f3f4;
-            font-size: 13px;
-        }
-
-        .report-item:last-child {
-            border-bottom: none;
-        }
-
-        .report-name {
-            font-weight: 500;
-            color: #202124;
-            margin-bottom: 4px;
-        }
-
-        .report-details {
-            color: #5f6368;
-        }
-
-        .alert {
-            padding: 12px 16px;
-            border-radius: 4px;
-            margin-bottom: 16px;
-            display: flex;
-            align-items: flex-start;
-            gap: 8px;
-        }
-
-        .alert.success {
-            background: #e8f5e8;
-            border: 1px solid #c3e6c3;
-            color: #137333;
-        }
-
-        .alert.error {
-            background: #fce8e6;
-            border: 1px solid #f9ab00;
-            color: #d93025;
-        }
-
-        .alert.info {
-            background: #e8f0fe;
-            border: 1px solid #aecbfa;
-            color: #1a73e8;
-        }
-
-        .alert.warning {
-            background: #fef7e0;
-            border: 1px solid #fdd663;
-            color: #e8710a;
-        }
-
-        .loading {
-            display: none;
-            text-align: center;
-            padding: 20px;
-        }
-
-        .spinner {
-            width: 24px;
-            height: 24px;
-            border: 2px solid #f1f3f4;
-            border-top: 2px solid #1a73e8;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin: 0 auto 8px;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .quick-actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-
-        .quick-action {
-            padding: 12px;
-            background: white;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-decoration: none;
-            color: #5f6368;
-            font-size: 12px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .quick-action:hover {
-            border-color: #1a73e8;
-            color: #1a73e8;
-            background: #f8f9ff;
-        }
-
-        .quick-action .icon {
-            font-size: 20px;
-            margin-bottom: 4px;
-        }
-
-        .help-text {
-            font-size: 12px;
-            color: #5f6368;
-            margin-top: 8px;
-            line-height: 1.4;
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 40px 20px;
-            color: #5f6368;
-        }
-
-        .empty-state .icon {
-            width: 48px;
-            height: 48px;
-            margin: 0 auto 12px;
-            background: #f1f3f4;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-        }
-
-        .custom-dates {
-            display: none;
-            margin-top: 12px;
-        }
-
-        .custom-dates.active {
-            display: block;
-        }
-
-        .selected-items {
-            margin-top: 8px;
-            font-size: 12px;
-            color: #5f6368;
-        }
-
-        .item-tag {
-            display: inline-block;
-            background: #e8f0fe;
-            color: #1a73e8;
-            padding: 2px 6px;
-            border-radius: 12px;
-            font-size: 11px;
-            margin: 2px;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        .fade-in {
-            animation: fadeIn 0.3s ease-in;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    </style>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AnalyticsFlow</title>
+  <?!= include('Styles'); ?>
 </head>
 <body>
-    <div class="header">
-        <h1><span class="icon">📊</span>Analytics Connector</h1>
+  <div class="header">
+    <h1>AnalyticsFlow</h1>
+    <p>Google Analytics 4 reports in your spreadsheet</p>
+  </div>
+
+  <div class="container">
+    <div id="status-message" aria-live="polite"></div>
+
+    <div class="quick-actions">
+      <button type="button" class="quick-action" id="quick-template-btn" onclick="applyQuickTemplate()">Quick report</button>
+      <button type="button" class="quick-action" id="quick-refresh-btn" onclick="refreshAll(this)">Refresh all</button>
+      <button type="button" class="quick-action" onclick="openSchedulerDialog()">Schedule</button>
+      <button type="button" class="quick-action" onclick="openSettingsDialog()">Settings</button>
     </div>
 
-    <div class="container">
-        <!-- Quick Actions -->
-        <div class="quick-actions">
-            <div class="quick-action" onclick="createQuickReport()">
-                <span class="icon">⚡</span>
-                <span>Quick Report</span>
-            </div>
-            <div class="quick-action" onclick="refreshAllReports()">
-                <span class="icon">🔄</span>
-                <span>Refresh All</span>
-            </div>
-            <div class="quick-action" onclick="openScheduler()">
-                <span class="icon">⏰</span>
-                <span>Schedule</span>
-            </div>
-            <div class="quick-action" onclick="openSettings()">
-                <span class="icon">⚙️</span>
-                <span>Settings</span>
-            </div>
-        </div>
-
-        <!-- Navigation Tabs -->
-        <div class="tabs">
-            <button class="tab active" onclick="switchTab('create')">Create</button>
-            <button class="tab" onclick="switchTab('manage')">Manage</button>
-            <button class="tab" onclick="switchTab('dashboard')">Dashboard</button>
-        </div>
-
-        <!-- Create Tab -->
-        <div class="tab-content active" id="createTab">
-            <!-- Property Selection -->
-            <div class="section">
-                <div class="section-header">
-                    <span>🔗 Select Property</span>
-                    <button class="button secondary" onclick="loadProperties()">Refresh</button>
-                </div>
-                <div class="section-content">
-                    <div class="property-list" id="propertyList">
-                        <div class="loading">
-                            <div class="spinner"></div>
-                            <div>Loading properties...</div>
-                        </div>
-                    </div>
-                    <div class="help-text">
-                        💡 Select the Google Analytics property you want to pull data from.
-                    </div>
-                </div>
-            </div>
-
-            <!-- Date Range Selection -->
-            <div class="section">
-                <div class="section-header">
-                    <span>📅 Date Range</span>
-                </div>
-                <div class="section-content">
-                    <div class="date-range-options">
-                        <div class="date-range-option selected" data-range="last_7_days">Last 7 Days</div>
-                        <div class="date-range-option" data-range="last_30_days">Last 30 Days</div>
-                        <div class="date-range-option" data-range="last_90_days">Last 90 Days</div>
-                        <div class="date-range-option" data-range="this_month">This Month</div>
-                        <div class="date-range-option" data-range="last_month">Last Month</div>
-                        <div class="date-range-option" data-range="custom">Custom Range</div>
-                    </div>
-                    
-                    <div class="custom-dates" id="customDates">
-                        <div class="date-inputs">
-                            <div>
-                                <label for="startDate">Start Date</label>
-                                <input type="date" id="startDate">
-                            </div>
-                            <div>
-                                <label for="endDate">End Date</label>
-                                <input type="date" id="endDate">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Metrics Selection -->
-            <div class="section">
-                <div class="section-header">
-                    <span>📊 Select Metrics</span>
-                    <span id="selectedMetricsCount" style="font-size: 12px; color: #5f6368;">0 selected</span>
-                </div>
-                <div class="section-content">
-                    <div class="metrics-selector" id="metricsSelector">
-                        <div class="loading">
-                            <div class="spinner"></div>
-                            <div>Loading metrics...</div>
-                        </div>
-                    </div>
-                    <div class="selected-items" id="selectedMetrics"></div>
-                </div>
-            </div>
-
-            <!-- Dimensions Selection -->
-            <div class="section">
-                <div class="section-header">
-                    <span>📋 Select Dimensions</span>
-                    <span id="selectedDimensionsCount" style="font-size: 12px; color: #5f6368;">0 selected</span>
-                </div>
-                <div class="section-content">
-                    <div class="dimensions-selector" id="dimensionsSelector">
-                        <div class="loading">
-                            <div class="spinner"></div>
-                            <div>Loading dimensions...</div>
-                        </div>
-                    </div>
-                    <div class="selected-items" id="selectedDimensions"></div>
-                </div>
-            </div>
-
-            <!-- Report Configuration -->
-            <div class="section">
-                <div class="section-header">
-                    <span>⚙️ Report Settings</span>
-                </div>
-                <div class="section-content">
-                    <div class="form-group">
-                        <label for="reportName">Report Name</label>
-                        <input type="text" id="reportName" placeholder="My Analytics Report">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>
-                            <input type="checkbox" id="autoRefresh"> Enable auto-refresh
-                        </label>
-                        <div class="help-text">Automatically refresh this report on your schedule</div>
-                    </div>
-                    
-                    <div class="button-group">
-                        <button class="button success" onclick="createReport()" id="createReportBtn" disabled>
-                            Create Report
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Manage Tab -->
-        <div class="tab-content" id="manageTab">
-            <!-- Existing Reports -->
-            <div class="section">
-                <div class="section-header">
-                    <span>📊 Existing Reports</span>
-                    <button class="button secondary" onclick="loadReports()">Refresh</button>
-                </div>
-                <div class="section-content">
-                    <div class="report-list" id="reportList">
-                        <div class="loading">
-                            <div class="spinner"></div>
-                            <div>Loading reports...</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Bulk Actions -->
-            <div class="section">
-                <div class="section-header">
-                    <span>⚡ Bulk Actions</span>
-                </div>
-                <div class="section-content">
-                    <div class="button-group">
-                        <button class="button success" onclick="refreshAllReports()">
-                            Refresh All Reports
-                        </button>
-                    </div>
-                    <div class="help-text">
-                        💡 Re-runs every saved report against the GA4 Data API and rebuilds its sheet.
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Dashboard Tab -->
-        <div class="tab-content" id="dashboardTab">
-            <!-- Usage Statistics -->
-            <div class="section">
-                <div class="section-header">
-                    <span>📈 Usage Overview</span>
-                    <button class="button secondary" onclick="refreshDashboard()">Refresh</button>
-                </div>
-                <div class="section-content">
-                    <div class="stats-grid">
-                        <div class="stat-card">
-                            <div class="stat-number reports" id="totalReports">0</div>
-                            <div class="stat-label">Total Reports</div>
-                        </div>
-                        <div class="stat-card">
-                            <div class="stat-number refreshes" id="recentRefreshes">0</div>
-                            <div class="stat-label">Recent Refreshes</div>
-                        </div>
-                        <div class="stat-card">
-                            <div class="stat-number" id="lastRefreshTime">Never</div>
-                            <div class="stat-label">Last Refresh</div>
-                        </div>
-                        <div class="stat-card">
-                            <div class="stat-number" id="totalRowsImported">0</div>
-                            <div class="stat-label">Rows Imported</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Recent Reports -->
-            <div class="section">
-                <div class="section-header">
-                    <span>🕒 Recent Reports</span>
-                </div>
-                <div class="section-content">
-                    <div class="report-list" id="recentReportsList">
-                        <div class="empty-state">
-                            <div class="icon">📊</div>
-                            <div>No recent reports</div>
-                            <div style="font-size: 12px; margin-top: 8px;">Create your first report to see it here</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Help Section -->
-        <div class="section">
-            <div class="section-header">
-                <span>💡 Tips & Help</span>
-            </div>
-            <div class="section-content">
-                <div class="help-text">
-                    <strong>Getting Started:</strong><br>
-                    1. Pick one of your GA4 properties above<br>
-                    2. Select metrics (sessions, total users, views, etc.)<br>
-                    3. Choose dimensions (date, session source, page path, etc.)<br>
-                    4. Set your date range and create the report<br><br>
-
-                    <strong>Notes:</strong><br>
-                    • Data comes live from the GA4 Data API on your account — nothing is cached or estimated<br>
-                    • Universal Analytics properties are not supported; UA was retired by Google<br>
-                    • Not every metric and dimension can be combined; GA4 rejects incompatible pairs and the error is shown as-is<br>
-                    • Include the date dimension for time-series analysis<br><br>
-
-                    <strong>Common Metrics:</strong><br>
-                    • Sessions: Total sessions<br>
-                    • Total Users: Distinct users with at least one event<br>
-                    • Views: Screen and page views<br>
-                    • Bounce Rate: Percentage of sessions that were not engaged<br>
-                    • Conversions: Conversion events
-                </div>
-            </div>
-        </div>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" role="tab" data-tab="create" onclick="switchTab('create')">Create</button>
+      <button type="button" class="tab" role="tab" data-tab="reports" onclick="switchTab('reports')">Reports</button>
+      <button type="button" class="tab" role="tab" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
     </div>
 
-    <!-- Loading Overlay -->
-    <div class="loading" id="loadingOverlay">
-        <div class="spinner"></div>
-        <div id="loadingText">Loading...</div>
+    <!-- Create -->
+    <div class="tab-content active" id="create-tab" role="tabpanel">
+      <div class="section">
+        <div class="section-header">
+          <span>1. Property</span>
+          <button type="button" class="button secondary small" id="reload-properties-btn" onclick="loadProperties()">Reload</button>
+        </div>
+        <div class="section-content">
+          <input type="search" id="property-search" placeholder="Search properties" aria-label="Search properties" oninput="renderProperties()">
+          <div class="list" id="property-list" style="margin-top: 8px;"></div>
+          <p class="help-text">Your Google Analytics 4 properties. (Universal Analytics was shut down by Google.)</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><span>2. Date range</span></div>
+        <div class="section-content">
+          <div class="date-range-options" id="date-range-options"></div>
+          <div id="custom-dates" class="row hidden" style="margin-top: 8px;">
+            <div>
+              <label class="field" for="start-date">Start date</label>
+              <input type="date" id="start-date">
+            </div>
+            <div>
+              <label class="field" for="end-date">End date</label>
+              <input type="date" id="end-date">
+            </div>
+          </div>
+          <p class="help-text" id="date-help">"Last N days" ends yesterday, like in Google Analytics. Dates use the spreadsheet's time zone.</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><span>3. Metrics</span><span class="help-text" id="metric-count" style="margin: 0;">0 selected</span></div>
+        <div class="section-content">
+          <div class="field-list" id="metric-list"></div>
+          <label class="field" for="extra-metrics" style="margin-top: 8px;">More metrics by API name (optional)</label>
+          <input type="text" id="extra-metrics" placeholder="customEvent:order_value" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><span>4. Dimensions</span><span class="help-text" id="dimension-count" style="margin: 0;">0 selected</span></div>
+        <div class="section-content">
+          <div class="field-list" id="dimension-list"></div>
+          <label class="field" for="extra-dimensions" style="margin-top: 8px;">More dimensions by API name (optional)</label>
+          <input type="text" id="extra-dimensions" placeholder="customEvent:plan" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><span>5. Filter (optional)</span></div>
+        <div class="section-content">
+          <div class="row">
+            <select id="filter-field" aria-label="Dimension to filter on"></select>
+            <select id="filter-match" aria-label="How to match">
+              <option value="CONTAINS">contains</option>
+              <option value="EXACT">is exactly</option>
+              <option value="BEGINS_WITH">begins with</option>
+              <option value="ENDS_WITH">ends with</option>
+              <option value="FULL_REGEXP">matches regex</option>
+            </select>
+          </div>
+          <input type="text" id="filter-value" placeholder="Value, for example /blog" style="margin-top: 6px;" aria-label="Filter value">
+          <label class="check"><input type="checkbox" id="filter-exclude"> Exclude the matching rows instead</label>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header"><span id="report-section-title">6. Report</span></div>
+        <div class="section-content">
+          <label class="field" for="report-name">Report name (also the sheet name)</label>
+          <input type="text" id="report-name" maxlength="90" placeholder="Sessions by channel">
+          <label class="field" for="report-max-rows" style="margin-top: 8px;">Maximum rows</label>
+          <input type="number" id="report-max-rows" min="1" max="100000">
+          <label class="check"><input type="checkbox" id="report-auto-refresh"> Include in scheduled refreshes</label>
+          <div class="button-group" style="margin-top: 10px;">
+            <button type="button" class="button success" id="create-report-btn" onclick="createReportFromForm()">Create report</button>
+            <button type="button" class="button secondary" id="preview-report-btn" onclick="previewReportFromForm()">Preview</button>
+            <button type="button" class="button secondary hidden" id="cancel-edit-btn" onclick="cancelEdit()">Cancel editing</button>
+          </div>
+          <div id="preview-area"></div>
+        </div>
+      </div>
     </div>
 
-    <script>
-        // Global variables
-        let selectedProperty = null;
-        let selectedMetrics = [];
-        let selectedDimensions = [];
-        let selectedDateRange = 'last_7_days';
-        let availableMetrics = [];
-        let availableDimensions = [];
-        let properties = [];
-        let reports = [];
+    <!-- Reports -->
+    <div class="tab-content" id="reports-tab" role="tabpanel">
+      <div class="section">
+        <div class="section-header">
+          <span>Saved reports</span>
+          <button type="button" class="button secondary small" onclick="loadReports()">Reload</button>
+        </div>
+        <div class="list tall" id="report-list"></div>
+      </div>
+      <div class="button-group">
+        <button type="button" class="button success" id="refresh-all-btn" onclick="refreshAll(this)">Refresh all reports</button>
+        <button type="button" class="button secondary" id="export-list-btn" onclick="exportReportListFromSidebar(this)">List reports in a sheet</button>
+      </div>
+      <p class="help-text">Report sheets are rewritten on every refresh. Build charts or formulas on another sheet that refers to them.</p>
+    </div>
 
-        // Initialize the sidebar
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeSidebar();
-        });
+    <!-- Dashboard -->
+    <div class="tab-content" id="dashboard-tab" role="tabpanel">
+      <div class="stats-grid" style="margin-bottom: 12px;">
+        <div class="stat-card"><div class="stat-number" id="stat-reports">0</div><div class="stat-label">Reports</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-scheduled">0</div><div class="stat-label">In schedule</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-refreshed">0</div><div class="stat-label">Refreshed in 24 h</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-rows">0</div><div class="stat-label">Rows in reports</div></div>
+        <div class="stat-card"><div class="stat-number" id="stat-failing">0</div><div class="stat-label">Failed last time</div></div>
+        <div class="stat-card"><div class="stat-number small" id="stat-last">Never</div><div class="stat-label">Last refresh</div></div>
+      </div>
+      <div class="section">
+        <div class="section-header"><span>Recent refreshes</span></div>
+        <div class="list" id="recent-list"></div>
+      </div>
+      <div class="section">
+        <div class="section-header">
+          <span>Schedule</span>
+          <button type="button" class="button secondary small" onclick="openSchedulerDialog()">Change</button>
+        </div>
+        <div class="section-content" id="schedule-summary"></div>
+      </div>
+    </div>
 
-        function initializeSidebar() {
-            loadProperties();
-            loadMetricsAndDimensions();
-            loadReports();
-            refreshDashboard();
-            setupEventListeners();
-        }
+    <p class="help-text">Need help? <a href="#" onclick="openHelpDialog(); return false;">How AnalyticsFlow works</a> · <a href="#" onclick="openPropertyManagerDialog(); return false;">All properties</a></p>
+  </div>
 
-        function setupEventListeners() {
-            // Date range selection
-            document.querySelectorAll('.date-range-option').forEach(option => {
-                option.addEventListener('click', function() {
-                    selectDateRange(this.dataset.range);
-                });
-            });
+  <?!= include('CommonScript'); ?>
+  <script>
+    const APPLY_QUICK_TEMPLATE = '<?= quickTemplate ?>' === 'true';
+    const QUICK_TEMPLATE = { metrics: ['sessions', 'activeUsers', 'newUsers', 'screenPageViews', 'engagementRate'], dimensions: ['date'], preset: 'last_28_days', name: 'Traffic overview' };
+    let catalog = { metrics: [], dimensions: [], datePresets: [], limits: {} };
+    let settings = {};
+    let properties = [];
+    let selectedProperty = null;
+    let selectedPreset = 'last_28_days';
+    let editingReportId = '';
+    let reports = [];
 
-            // Report name auto-generation
-            document.getElementById('reportName').addEventListener('focus', function() {
-                if (!this.value && selectedProperty) {
-                    this.value = `${selectedProperty.propertyName} Report`;
-                }
-            });
-        }
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === name));
+      document.querySelectorAll('.tab-content').forEach(panel => panel.classList.toggle('active', panel.id === name + '-tab'));
+    }
 
-        function switchTab(tabName) {
-            // Update tab buttons
-            document.querySelectorAll('.tab').forEach(tab => {
-                tab.classList.remove('active');
-            });
-            event.target.classList.add('active');
+    function onSidebarData(data) {
+      catalog = data.catalog;
+      settings = data.settings;
+      selectedPreset = settings.defaultDateRange || 'last_28_days';
+      byId('date-help').textContent = '"Last N days" ends yesterday, like in Google Analytics. Dates use the spreadsheet\'s time zone (' + data.timeZone + ').';
+      byId('report-max-rows').value = String(settings.maxRows);
+      renderFieldLists();
+      renderDatePresets();
+      renderReports(data.reports);
+      renderDashboard(data.dashboard, data.schedule);
+      if (APPLY_QUICK_TEMPLATE) applyQuickTemplate();
+      loadProperties();
+    }
 
-            // Update tab content
-            document.querySelectorAll('.tab-content').forEach(content => {
-                content.classList.remove('active');
-            });
-            document.getElementById(tabName + 'Tab').classList.add('active');
+    // ----- Properties -----
 
-            // Refresh data when switching to certain tabs
-            if (tabName === 'manage') {
-                loadReports();
-            } else if (tabName === 'dashboard') {
-                refreshDashboard();
-            }
-        }
+    function loadProperties() {
+      showLoading(byId('property-list'), 'Loading your Google Analytics properties…');
+      setBusy(byId('reload-properties-btn'), true);
+      google.script.run
+        .withSuccessHandler(result => {
+          setBusy(byId('reload-properties-btn'), false);
+          properties = result.properties;
+          if (!selectedProperty && settings.defaultPropertyId) selectedProperty = properties.filter(p => p.propertyId === settings.defaultPropertyId)[0] || null;
+          renderProperties();
+        })
+        .withFailureHandler(onServerError)
+        .listGa4Properties();
+    }
 
-        function loadProperties() {
-            const propertyList = document.getElementById('propertyList');
-            propertyList.innerHTML = '<div class="loading"><div class="spinner"></div><div>Loading properties...</div></div>';
-
-            google.script.run
-                .withSuccessHandler(function(result) {
-                    if (result.success) {
-                        properties = result.properties;
-                        displayProperties(result.properties);
-                    } else {
-                        properties = [];
-                        selectedProperty = null;
-                        showPropertyError(result.error);
-                        checkReportRequirements();
-                    }
-                })
-                .withFailureHandler(function(error) {
-                    console.error('Error loading properties:', error);
-                    properties = [];
-                    selectedProperty = null;
-                    showPropertyError(error.message || error.toString());
-                    checkReportRequirements();
-                })
-                .getGA4Properties();
-        }
-
-        function showPropertyError(message) {
-            document.getElementById('propertyList').innerHTML = `
-                <div class="empty-state">
-                    <div class="icon">⚠️</div>
-                    <div>Could not load your GA4 properties</div>
-                    <div style="font-size: 12px; margin-top: 8px;">${escapeHtml(message)}</div>
-                </div>
-            `;
-        }
-
-        function displayProperties(propertyList) {
-            const container = document.getElementById('propertyList');
-
-            if (!propertyList || propertyList.length === 0) {
-                container.innerHTML = `
-                    <div class="empty-state">
-                        <div class="icon">🔗</div>
-                        <div>No GA4 properties found</div>
-                        <div style="font-size: 12px; margin-top: 8px;">This Google account has no GA4 properties it can read. Universal Analytics properties are not supported.</div>
-                    </div>
-                `;
-                return;
-            }
-
-            let html = '';
-            propertyList.forEach((property, index) => {
-                html += `
-                    <div class="property-item" data-property-index="${index}">
-                        <div class="property-name">
-                            ${escapeHtml(property.propertyName)}
-                            <span class="property-type">${escapeHtml(property.type)}</span>
-                        </div>
-                        <div class="property-details">
-                            Account: ${escapeHtml(property.accountName)} | ID: ${escapeHtml(property.propertyNumericId)}
-                        </div>
-                    </div>
-                `;
-            });
-
-            container.innerHTML = html;
-
-            container.querySelectorAll('.property-item').forEach(item => {
-                item.addEventListener('click', function() {
-                    selectProperty(parseInt(this.getAttribute('data-property-index'), 10));
-                });
-            });
-        }
-
-        function selectProperty(index) {
-            const property = properties[index];
-            if (!property) return;
-
-            document.querySelectorAll('.property-item').forEach(item => {
-                item.classList.remove('selected');
-            });
-            document.querySelector(`[data-property-index="${index}"]`).classList.add('selected');
-
-            selectedProperty = property;
-
-            checkReportRequirements();
-
-            showAlert(`Selected property: ${selectedProperty.propertyName}`, 'success');
-        }
-
-        function loadMetricsAndDimensions() {
-            google.script.run
-                .withSuccessHandler(function(data) {
-                    availableMetrics = data.metrics;
-                    availableDimensions = data.dimensions;
-                    displayMetrics(data.metrics);
-                    displayDimensions(data.dimensions);
-                })
-                .withFailureHandler(function(error) {
-                    console.error('Error loading metrics and dimensions:', error);
-                })
-                .getAvailableMetricsAndDimensions();
-        }
-
-        function displayMetrics(metrics) {
-            const container = document.getElementById('metricsSelector');
-            
-            let html = '';
-            metrics.forEach(metric => {
-                html += `
-                    <div class="metric-item">
-                        <input type="checkbox" id="metric-${metric.id}" value="${metric.id}" onchange="toggleMetric('${metric.id}')">
-                        <label for="metric-${metric.id}">${escapeHtml(metric.name)}</label>
-                    </div>
-                    <div class="metric-description">${escapeHtml(metric.description)}</div>
-                `;
-            });
-
-            container.innerHTML = html;
-        }
-
-        function displayDimensions(dimensions) {
-            const container = document.getElementById('dimensionsSelector');
-            
-            let html = '';
-            dimensions.forEach(dimension => {
-                html += `
-                    <div class="dimension-item">
-                        <input type="checkbox" id="dimension-${dimension.id}" value="${dimension.id}" onchange="toggleDimension('${dimension.id}')">
-                        <label for="dimension-${dimension.id}">${escapeHtml(dimension.name)}</label>
-                    </div>
-                    <div class="dimension-description">${escapeHtml(dimension.description)}</div>
-                `;
-            });
-
-            container.innerHTML = html;
-        }
-
-        function toggleMetric(metricId) {
-            const checkbox = document.getElementById(`metric-${metricId}`);
-            
-            if (checkbox.checked) {
-                if (!selectedMetrics.includes(metricId)) {
-                    selectedMetrics.push(metricId);
-                }
-            } else {
-                selectedMetrics = selectedMetrics.filter(id => id !== metricId);
-            }
-            
-            updateSelectedMetricsDisplay();
-            checkReportRequirements();
-        }
-
-        function toggleDimension(dimensionId) {
-            const checkbox = document.getElementById(`dimension-${dimensionId}`);
-            
-            if (checkbox.checked) {
-                if (!selectedDimensions.includes(dimensionId)) {
-                    selectedDimensions.push(dimensionId);
-                }
-            } else {
-                selectedDimensions = selectedDimensions.filter(id => id !== dimensionId);
-            }
-            
-            updateSelectedDimensionsDisplay();
-            checkReportRequirements();
-        }
-
-        function updateSelectedMetricsDisplay() {
-            const countElement = document.getElementById('selectedMetricsCount');
-            const displayElement = document.getElementById('selectedMetrics');
-            
-            countElement.textContent = `${selectedMetrics.length} selected`;
-            
-            let html = '';
-            selectedMetrics.forEach(metricId => {
-                const metric = availableMetrics.find(m => m.id === metricId);
-                if (metric) {
-                    html += `<span class="item-tag">${escapeHtml(metric.name)}</span>`;
-                }
-            });
-            displayElement.innerHTML = html;
-        }
-
-        function updateSelectedDimensionsDisplay() {
-            const countElement = document.getElementById('selectedDimensionsCount');
-            const displayElement = document.getElementById('selectedDimensions');
-            
-            countElement.textContent = `${selectedDimensions.length} selected`;
-            
-            let html = '';
-            selectedDimensions.forEach(dimensionId => {
-                const dimension = availableDimensions.find(d => d.id === dimensionId);
-                if (dimension) {
-                    html += `<span class="item-tag">${escapeHtml(dimension.name)}</span>`;
-                }
-            });
-            displayElement.innerHTML = html;
-        }
-
-        function selectDateRange(range) {
-            // Update UI
-            document.querySelectorAll('.date-range-option').forEach(option => {
-                option.classList.remove('selected');
-            });
-            document.querySelector(`[data-range="${range}"]`).classList.add('selected');
-            
-            selectedDateRange = range;
-            
-            // Show/hide custom date inputs
-            const customDates = document.getElementById('customDates');
-            if (range === 'custom') {
-                customDates.classList.add('active');
-                // Set default dates
-                const endDate = new Date();
-                const startDate = new Date();
-                startDate.setDate(endDate.getDate() - 30);
-                
-                document.getElementById('endDate').valueAsDate = endDate;
-                document.getElementById('startDate').valueAsDate = startDate;
-            } else {
-                customDates.classList.remove('active');
-            }
-            
-            checkReportRequirements();
-        }
-
-        function checkReportRequirements() {
-            const createBtn = document.getElementById('createReportBtn');
-
-            const hasProperty = selectedProperty !== null;
-            const hasMetrics = selectedMetrics.length > 0;
-            const hasDimensions = selectedDimensions.length > 0;
-
-            const canCreate = hasProperty && hasMetrics;
-
-            createBtn.disabled = !canCreate;
-
-            if (canCreate && !hasDimensions) {
-                showAlert('Consider adding dimensions like "date" or "source" for more detailed reports', 'info');
-            }
-        }
-
-        function createReport() {
-            if (!selectedProperty || selectedMetrics.length === 0) {
-                showAlert('Please select a property and at least one metric', 'error');
-                return;
-            }
-            
-            const reportName = document.getElementById('reportName').value.trim() || 
-                             `${selectedProperty.propertyName} Report`;
-            
-            const dateRange = getSelectedDateRange();
-            const autoRefresh = document.getElementById('autoRefresh').checked;
-            
-            const reportConfig = {
-                name: reportName,
-                propertyId: selectedProperty.propertyId,
-                propertyName: selectedProperty.propertyName,
-                dateRange: dateRange,
-                metrics: selectedMetrics,
-                dimensions: selectedDimensions,
-                autoRefresh: autoRefresh
-            };
-            
-            showAlert('Creating report...', 'info');
-            
-            google.script.run
-                .withSuccessHandler(function(result) {
-                    if (result.success) {
-                        let message = `Report "${reportName}" created — ${result.rowsImported} rows pulled from GA4.`;
-                        if (result.totalRowsAvailable > result.rowsImported) {
-                            message += ` GA4 has ${result.totalRowsAvailable} matching rows; raise "Max Rows Per Report" in Settings to pull more.`;
-                        }
-                        showAlert(message, 'success');
-
-                        // Reset form
-                        resetReportForm();
-
-                        // Refresh reports list
-                        loadReports();
-                        refreshDashboard();
-                    } else {
-                        showAlert('Error creating report: ' + result.error, 'error');
-                    }
-                })
-                .withFailureHandler(function(error) {
-                    console.error('Error creating report:', error);
-                    showAlert('Error creating report: ' + (error.message || error.toString()), 'error');
-                })
-                .createReportSheet(reportConfig);
-        }
-
-        function getSelectedDateRange() {
-            if (selectedDateRange === 'custom') {
-                return {
-                    startDate: document.getElementById('startDate').value,
-                    endDate: document.getElementById('endDate').value,
-                    type: 'custom'
-                };
-            } else {
-                // Calculate relative date range
-                const endDate = new Date();
-                const startDate = new Date();
-                
-                switch (selectedDateRange) {
-                    case 'last_7_days':
-                        startDate.setDate(endDate.getDate() - 7);
-                        break;
-                    case 'last_30_days':
-                        startDate.setDate(endDate.getDate() - 30);
-                        break;
-                    case 'last_90_days':
-                        startDate.setDate(endDate.getDate() - 90);
-                        break;
-                    case 'this_month':
-                        startDate.setDate(1);
-                        break;
-                    case 'last_month':
-                        startDate.setMonth(endDate.getMonth() - 1);
-                        startDate.setDate(1);
-                        endDate.setDate(0);
-                        break;
-                }
-                
-                return {
-                    startDate: startDate.toISOString().split('T')[0],
-                    endDate: endDate.toISOString().split('T')[0],
-                    type: 'relative',
-                    period: selectedDateRange
-                };
-            }
-        }
-
-        function resetReportForm() {
-            document.getElementById('reportName').value = '';
-            document.getElementById('autoRefresh').checked = false;
-            
-            // Uncheck all metrics and dimensions
-            document.querySelectorAll('#metricsSelector input[type="checkbox"]').forEach(cb => cb.checked = false);
-            document.querySelectorAll('#dimensionsSelector input[type="checkbox"]').forEach(cb => cb.checked = false);
-            
-            selectedMetrics = [];
-            selectedDimensions = [];
-            
-            updateSelectedMetricsDisplay();
-            updateSelectedDimensionsDisplay();
-            checkReportRequirements();
-        }
-
-        function loadReports() {
-            google.script.run
-                .withSuccessHandler(function(reportConfigs) {
-                    reports = reportConfigs;
-                    displayReports(reportConfigs);
-                })
-                .withFailureHandler(function(error) {
-                    console.error('Error loading reports:', error);
-                })
-                .getAllReportConfigs();
-        }
-
-        function displayReports(reportList) {
-            const container = document.getElementById('reportList');
-            
-            if (!reportList || reportList.length === 0) {
-                container.innerHTML = `
-                    <div class="empty-state">
-                        <div class="icon">📊</div>
-                        <div>No reports created yet</div>
-                        <div style="font-size: 12px; margin-top: 8px;">Create your first report using the Create tab</div>
-                    </div>
-                `;
-                return;
-            }
-
-            let html = '';
-            reportList.forEach(report => {
-                const lastUpdated = report.lastUpdated ? 
-                    new Date(report.lastUpdated).toLocaleDateString() : 'Never';
-                
-                html += `
-                    <div class="report-item">
-                        <div class="report-name">${escapeHtml(report.name)}</div>
-                        <div class="report-details">
-                            Property: ${escapeHtml(report.propertyName || 'Unknown')} | 
-                            Last Updated: ${lastUpdated} |
-                            Metrics: ${report.metrics ? report.metrics.length : 0} |
-                            Dimensions: ${report.dimensions ? report.dimensions.length : 0}
-                        </div>
-                    </div>
-                `;
-            });
-
-            container.innerHTML = html;
-        }
-
-        function refreshAllReports() {
-            showAlert('Refreshing all reports...', 'info');
-
-            google.script.run
-                .withSuccessHandler(function(result) {
-                    loadReports();
-                    refreshDashboard();
-
-                    if (result.totalReports === 0) {
-                        showAlert('No saved reports to refresh.', 'info');
-                        return;
-                    }
-
-                    const failures = (result.results || []).filter(r => !r.success);
-                    const successful = result.totalReports - failures.length;
-
-                    if (failures.length === 0) {
-                        showAlert(`Refreshed ${successful}/${result.totalReports} reports from GA4.`, 'success');
-                    } else {
-                        showAlert(
-                            `Refreshed ${successful}/${result.totalReports}. Failed: ` +
-                            failures.map(f => f.sheetName + ' — ' + f.error).join('; '),
-                            'error'
-                        );
-                    }
-                })
-                .withFailureHandler(function(error) {
-                    console.error('Error refreshing reports:', error);
-                    showAlert('Error refreshing reports: ' + (error.message || error.toString()), 'error');
-                })
-                .refreshAllReports();
-        }
-
-        function refreshDashboard() {
-            google.script.run
-                .withSuccessHandler(function(result) {
-                    if (result.success) {
-                        displayDashboardData(result);
-                    }
-                })
-                .withFailureHandler(function(error) {
-                    console.error('Error loading dashboard data:', error);
-                })
-                .getDashboardData();
-        }
-
-        function displayDashboardData(data) {
-            document.getElementById('totalReports').textContent = data.totalReports || 0;
-            document.getElementById('recentRefreshes').textContent = data.recentRefreshes || 0;
-            document.getElementById('lastRefreshTime').textContent = data.lastRefresh ? 
-                new Date(data.lastRefresh).toLocaleDateString() : 'Never';
-            document.getElementById('totalRowsImported').textContent = data.totalRowsImported || 0;
-
-            // Display recent reports
-            const recentContainer = document.getElementById('recentReportsList');
-            if (data.recentReports && data.recentReports.length > 0) {
-                let html = '';
-                data.recentReports.forEach(report => {
-                    html += `
-                        <div class="report-item">
-                            <div class="report-name">${escapeHtml(report.name)}</div>
-                            <div class="report-details">
-                                Updated: ${new Date(report.lastUpdated || Date.now()).toLocaleDateString()}
-                            </div>
-                        </div>
-                    `;
-                });
-                recentContainer.innerHTML = html;
-            } else {
-                recentContainer.innerHTML = `
-                    <div class="empty-state">
-                        <div class="icon">📊</div>
-                        <div>No recent reports</div>
-                        <div style="font-size: 12px; margin-top: 8px;">Create your first report to see it here</div>
-                    </div>
-                `;
-            }
-        }
-
-        function createQuickReport() {
-            // Auto-select common GA4 metrics and dimensions
-            selectedMetrics = ['sessions', 'totalUsers', 'screenPageViews'];
-            selectedDimensions = ['date', 'sessionSource'];
-            
-            // Update checkboxes
-            selectedMetrics.forEach(metricId => {
-                const checkbox = document.getElementById(`metric-${metricId}`);
-                if (checkbox) checkbox.checked = true;
-            });
-            
-            selectedDimensions.forEach(dimensionId => {
-                const checkbox = document.getElementById(`dimension-${dimensionId}`);
-                if (checkbox) checkbox.checked = true;
-            });
-            
-            updateSelectedMetricsDisplay();
-            updateSelectedDimensionsDisplay();
-            checkReportRequirements();
-            
-            // Switch to create tab
-            switchTab('create');
-            
-            showAlert('Quick report template applied! Select a property and create your report.', 'success');
-        }
-
-        function openScheduler() {
-            google.script.run.openScheduler();
-        }
-
-        function openSettings() {
-            google.script.run.openSettings();
-        }
-
-        function showAlert(message, type) {
-            // Remove existing alerts
-            document.querySelectorAll('.alert').forEach(el => el.remove());
-            
-            const alert = document.createElement('div');
-            alert.className = `alert ${type}`;
-            alert.innerHTML = `
-                <span>${getAlertIcon(type)}</span>
-                <span>${escapeHtml(message)}</span>
-            `;
-            
-            document.querySelector('.container').insertBefore(alert, document.querySelector('.container').firstChild);
-            
-            // Auto-remove after 5 seconds
-            setTimeout(() => {
-                if (alert.parentNode) {
-                    alert.remove();
-                }
-            }, 5000);
-        }
-
-        function getAlertIcon(type) {
-            const icons = {
-                success: '✅',
-                error: '❌',
-                info: 'ℹ️',
-                warning: '⚠️'
-            };
-            return icons[type] || 'ℹ️';
-        }
-
-        function escapeHtml(text) {
-      return String(text == null ? '' : text).replace(/[&<>"']/g, function(c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    function renderProperties() {
+      const list = doneLoading(byId('property-list'));
+      const query = byId('property-search').value.trim().toLowerCase();
+      const shown = properties.filter(p => !query || (p.propertyName + ' ' + p.accountName + ' ' + p.propertyId).toLowerCase().indexOf(query) >= 0);
+      if (!properties.length) {
+        list.appendChild(el('div', { className: 'empty-state', text: 'No Google Analytics 4 properties were found for your Google account. Ask the property\'s administrator for at least Viewer access, then click Reload.' }));
+        return;
+      }
+      if (!shown.length) {
+        list.appendChild(el('div', { className: 'empty-state', text: 'No property matches "' + query + '".' }));
+        return;
+      }
+      shown.forEach(property => {
+        const selected = selectedProperty && selectedProperty.propertyId === property.propertyId;
+        list.appendChild(el('button', { type: 'button', className: 'list-item' + (selected ? ' selected' : ''), 'aria-pressed': selected ? 'true' : 'false', onclick: () => selectProperty(property) }, [
+          el('div', { className: 'item-name' }, [property.propertyName, property.propertyType !== 'GA4' ? el('span', { className: 'badge', text: property.propertyType }) : null]),
+          el('div', { className: 'item-details', text: property.accountName + ' · ID ' + property.propertyId.replace('properties/', '') })
+        ]));
       });
     }
-    </script>
+
+    function selectProperty(property) {
+      selectedProperty = property;
+      renderProperties();
+    }
+
+    // ----- Fields and dates -----
+
+    function renderFieldLists() {
+      [['metric-list', catalog.metrics, 'metric'], ['dimension-list', catalog.dimensions, 'dimension']].forEach(([id, fields, kind]) => {
+        const box = clearNode(byId(id));
+        fields.forEach(field => {
+          box.appendChild(el('label', { className: 'field-option' }, [
+            el('input', { type: 'checkbox', value: field.id, 'data-kind': kind, onchange: updateCounts }),
+            el('span', {}, [field.name, el('small', { text: field.description })])
+          ]));
+        });
+      });
+      const filterField = clearNode(byId('filter-field'));
+      filterField.appendChild(el('option', { value: '', text: 'No filter' }));
+      catalog.dimensions.forEach(field => filterField.appendChild(el('option', { value: field.id, text: field.name })));
+      updateCounts();
+    }
+
+    function checkedFields(kind) {
+      return Array.from(document.querySelectorAll('input[data-kind="' + kind + '"]:checked')).map(input => input.value);
+    }
+
+    function setCheckedFields(kind, ids) {
+      document.querySelectorAll('input[data-kind="' + kind + '"]').forEach(input => {
+        input.checked = ids.indexOf(input.value) >= 0;
+      });
+    }
+
+    function updateCounts() {
+      byId('metric-count').textContent = checkedFields('metric').length + ' selected';
+      byId('dimension-count').textContent = checkedFields('dimension').length + ' selected';
+    }
+
+    function renderDatePresets() {
+      const box = clearNode(byId('date-range-options'));
+      catalog.datePresets.forEach(preset => {
+        box.appendChild(el('button', { type: 'button', className: 'date-range-option' + (preset.id === selectedPreset ? ' selected' : ''), 'data-preset': preset.id, text: preset.name, onclick: () => selectPreset(preset.id) }));
+      });
+      setVisible('custom-dates', selectedPreset === 'custom');
+    }
+
+    function selectPreset(preset) {
+      selectedPreset = preset;
+      if (preset === 'custom' && !byId('start-date').value) {
+        const end = new Date(Date.now() - 86400000);
+        const start = new Date(end.getTime() - 27 * 86400000);
+        byId('start-date').value = start.toISOString().slice(0, 10);
+        byId('end-date').value = end.toISOString().slice(0, 10);
+      }
+      renderDatePresets();
+    }
+
+    function fieldName(id) {
+      const field = catalog.metrics.concat(catalog.dimensions).filter(f => f.id === id)[0];
+      return field ? field.name : id;
+    }
+
+    function readReportForm() {
+      const metrics = checkedFields('metric');
+      const dimensions = checkedFields('dimension');
+      const extraMetric = byId('extra-metrics').value.split(/[\s,]+/).filter(Boolean)[0];
+      const firstMetric = metrics[0] || extraMetric || '';
+      const defaultName = firstMetric ? fieldName(firstMetric) + (dimensions.length ? ' by ' + fieldName(dimensions[0]) : ' overview') : '';
+      return {
+        id: editingReportId,
+        name: byId('report-name').value.trim() || defaultName,
+        propertyId: selectedProperty ? selectedProperty.propertyId : '',
+        propertyName: selectedProperty ? selectedProperty.propertyName : '',
+        accountName: selectedProperty ? selectedProperty.accountName : '',
+        dateRange: { preset: selectedPreset, startDate: byId('start-date').value, endDate: byId('end-date').value },
+        metrics: metrics,
+        dimensions: dimensions,
+        extraMetrics: byId('extra-metrics').value,
+        extraDimensions: byId('extra-dimensions').value,
+        filter: { field: byId('filter-field').value, matchType: byId('filter-match').value, value: byId('filter-field').value ? byId('filter-value').value : '', exclude: byId('filter-exclude').checked },
+        maxRows: byId('report-max-rows').value,
+        autoRefresh: byId('report-auto-refresh').checked
+      };
+    }
+
+    function checkReportForm(config) {
+      if (!config.propertyId) return 'Choose a Google Analytics 4 property first.';
+      if (!config.metrics.length && !config.extraMetrics.trim()) return 'Choose at least one metric.';
+      return '';
+    }
+
+    function applyQuickTemplate() {
+      setCheckedFields('metric', QUICK_TEMPLATE.metrics);
+      setCheckedFields('dimension', QUICK_TEMPLATE.dimensions);
+      updateCounts();
+      selectPreset(QUICK_TEMPLATE.preset);
+      if (!byId('report-name').value) byId('report-name').value = QUICK_TEMPLATE.name;
+      switchTab('create');
+      showMessage(selectedProperty
+        ? 'Quick report fields are selected. Click Create report.'
+        : 'Quick report fields are selected. Choose a property and click Create report. Tip: set a default property in Settings to make Extensions > AnalyticsFlow > Quick Report a one-click action.', 'info');
+    }
+
+    // ----- Create, preview, edit -----
+
+    function createReportFromForm() {
+      const config = readReportForm();
+      const problem = checkReportForm(config);
+      if (problem) {
+        showMessage(problem, 'error');
+        return;
+      }
+      showMessage('');
+      const button = byId('create-report-btn');
+      setBusy(button, true, editingReportId ? 'Updating…' : 'Creating…');
+      google.script.run
+        .withSuccessHandler(result => {
+          setBusy(button, false);
+          renderReports(result.reports);
+          renderDashboard(result.dashboard);
+          cancelEdit();
+          showMessage(result.message, 'success');
+        })
+        .withFailureHandler(onServerError)
+        .createReport(config);
+    }
+
+    function previewReportFromForm() {
+      const config = readReportForm();
+      const problem = checkReportForm(config);
+      if (problem) {
+        showMessage(problem, 'error');
+        return;
+      }
+      showMessage('');
+      const button = byId('preview-report-btn');
+      setBusy(button, true, 'Loading…');
+      showLoading(byId('preview-area'), 'Asking Google Analytics…');
+      google.script.run
+        .withSuccessHandler(result => {
+          setBusy(button, false);
+          const area = doneLoading(byId('preview-area'));
+          area.appendChild(el('p', { className: 'help-text', text: result.message }));
+          if (result.rows.length) {
+            area.appendChild(el('div', { className: 'preview-wrap' }, [el('table', { className: 'preview' }, [
+              el('thead', {}, [el('tr', {}, result.header.map(title => el('th', { text: title, title: title })))]),
+              el('tbody', {}, result.rows.map(row => el('tr', {}, row.map(value => el('td', { text: value, title: value })))))
+            ])]));
+          }
+        })
+        .withFailureHandler(onServerError)
+        .previewReport(config);
+    }
+
+    function editReport(report) {
+      editingReportId = report.id;
+      byId('report-name').value = report.name;
+      byId('report-max-rows').value = String(report.maxRows);
+      byId('report-auto-refresh').checked = report.autoRefresh;
+      const known = id => catalog.metrics.concat(catalog.dimensions).some(f => f.id === id);
+      setCheckedFields('metric', report.metrics);
+      setCheckedFields('dimension', report.dimensions);
+      byId('extra-metrics').value = report.metrics.filter(id => !known(id)).join(', ');
+      byId('extra-dimensions').value = report.dimensions.filter(id => !known(id)).join(', ');
+      updateCounts();
+      selectedPreset = report.dateRange.preset;
+      if (report.dateRange.preset === 'custom') {
+        byId('start-date').value = report.dateRange.startDate;
+        byId('end-date').value = report.dateRange.endDate;
+      }
+      renderDatePresets();
+      const filter = report.filter || { field: '', matchType: 'CONTAINS', value: '', exclude: false };
+      byId('filter-field').value = filter.field;
+      byId('filter-match').value = filter.matchType;
+      byId('filter-value').value = filter.value;
+      byId('filter-exclude').checked = filter.exclude;
+      selectedProperty = properties.filter(p => p.propertyId === report.propertyId)[0] || { propertyId: report.propertyId, propertyName: report.propertyName, accountName: report.accountName, propertyType: 'GA4' };
+      renderProperties();
+      byId('create-report-btn').textContent = 'Update report';
+      byId('report-section-title').textContent = '6. Report (editing "' + report.name + '")';
+      setVisible('cancel-edit-btn', true);
+      switchTab('create');
+      byId('report-name').scrollIntoView({ block: 'center' });
+    }
+
+    function cancelEdit() {
+      editingReportId = '';
+      byId('report-name').value = '';
+      byId('create-report-btn').textContent = 'Create report';
+      byId('report-section-title').textContent = '6. Report';
+      setVisible('cancel-edit-btn', false);
+    }
+
+    // ----- Reports -----
+
+    function loadReports() {
+      showLoading(byId('report-list'), 'Loading reports…');
+      google.script.run.withSuccessHandler(renderReports).withFailureHandler(onServerError).getReports();
+    }
+
+    function renderReports(list) {
+      reports = list || [];
+      const box = doneLoading(byId('report-list'));
+      if (!reports.length) {
+        box.appendChild(el('div', { className: 'empty-state', text: 'No reports yet. Create your first report in the Create tab.' }));
+        return;
+      }
+      reports.forEach(report => {
+        const refreshButton = el('button', { type: 'button', className: 'button secondary small', text: 'Refresh', onclick: () => refreshOneReport(report.id, refreshButton) });
+        const deleteButton = el('button', { type: 'button', className: 'button danger small', text: 'Delete', title: 'Deletes the report settings; the sheet is kept', onclick: () => confirmClick(deleteButton, 'Confirm delete', () => deleteReportById(report.id, deleteButton)) });
+        const status = report.lastStatus ? el('span', { className: 'badge ' + (report.lastStatus.ok ? 'ok' : 'bad'), text: report.lastStatus.ok ? 'OK' : 'Failed', title: report.lastStatus.message }) : null;
+        box.appendChild(el('div', { className: 'report-card' }, [
+          el('div', { className: 'item-name' }, [report.name, status, report.autoRefresh ? el('span', { className: 'badge', text: 'Scheduled' }) : null]),
+          el('div', { className: 'item-details', text: report.propertyName + ' · ' + report.dateRangeLabel + ' · ' + report.metricLabels.join(', ') + (report.dimensionLabels.length ? ' by ' + report.dimensionLabels.join(', ') : '') + (report.filterText ? ' · ' + report.filterText : '') }),
+          el('div', { className: 'item-details', text: report.lastRefreshed ? 'Refreshed ' + report.lastRefreshed + ' · ' + report.lastRowCount.toLocaleString() + ' rows' : 'Not refreshed yet' }),
+          report.lastStatus && !report.lastStatus.ok ? el('div', { className: 'item-details', style: 'color: #c5221f;', text: report.lastStatus.message }) : null,
+          el('div', { className: 'report-actions' }, [
+            refreshButton,
+            el('button', { type: 'button', className: 'button secondary small', text: 'Open', onclick: () => openReportSheetById(report.id) }),
+            el('button', { type: 'button', className: 'button secondary small', text: 'Edit', onclick: () => editReport(report) }),
+            deleteButton
+          ])
+        ]));
+      });
+    }
+
+    function refreshOneReport(reportId, button) {
+      setBusy(button, true, 'Refreshing…');
+      google.script.run
+        .withSuccessHandler(result => {
+          renderReports(result.reports);
+          renderDashboard(result.dashboard);
+          showMessage(result.message, 'success');
+        })
+        .withFailureHandler(error => {
+          loadReports();
+          onServerError(error);
+        })
+        .refreshReport(reportId);
+    }
+
+    function refreshAll(button) {
+      setBusy(button, true, 'Refreshing…');
+      google.script.run
+        .withSuccessHandler(result => {
+          setBusy(button, false);
+          renderReports(result.reports);
+          renderDashboard(result.dashboard);
+          showMessage(result.message, result.ok ? 'success' : 'error');
+        })
+        .withFailureHandler(onServerError)
+        .refreshAllReports();
+    }
+
+    function openReportSheetById(reportId) {
+      google.script.run.withFailureHandler(onServerError).openReportSheet(reportId);
+    }
+
+    function deleteReportById(reportId, button) {
+      setBusy(button, true, 'Deleting…');
+      google.script.run
+        .withSuccessHandler(result => {
+          if (editingReportId === reportId) cancelEdit();
+          renderReports(result.reports);
+          renderDashboard(result.dashboard);
+          showMessage(result.message, 'success');
+        })
+        .withFailureHandler(onServerError)
+        .deleteReport(reportId, false);
+    }
+
+    function exportReportListFromSidebar(button) {
+      setBusy(button, true, 'Listing…');
+      google.script.run
+        .withSuccessHandler(result => {
+          setBusy(button, false);
+          showMessage(result.message, 'success');
+        })
+        .withFailureHandler(onServerError)
+        .exportReportList();
+    }
+
+    // ----- Dashboard -----
+
+    function renderDashboard(data, schedule) {
+      byId('stat-reports').textContent = String(data.totalReports);
+      byId('stat-scheduled').textContent = String(data.scheduledReports);
+      byId('stat-refreshed').textContent = String(data.refreshedToday);
+      byId('stat-rows').textContent = data.totalRows.toLocaleString();
+      byId('stat-failing').textContent = String(data.failingReports);
+      byId('stat-last').textContent = data.lastRefresh || 'Never';
+      const recent = clearNode(byId('recent-list'));
+      if (!data.recent.length) recent.appendChild(el('div', { className: 'empty-state', text: 'No refreshes yet.' }));
+      data.recent.forEach(item => recent.appendChild(el('div', { className: 'report-card' }, [
+        el('div', { className: 'item-name' }, [item.name, el('span', { className: 'badge ' + (item.ok ? 'ok' : 'bad'), text: item.ok ? 'OK' : 'Failed' })]),
+        el('div', { className: 'item-details', text: item.at + ' · ' + item.rows.toLocaleString() + ' rows' + (item.ok ? '' : ' · ' + item.message) })
+      ])));
+      if (schedule !== undefined) {
+        const summary = clearNode(byId('schedule-summary'));
+        summary.appendChild(el('div', { className: 'item-details', text: schedule ? 'Refreshes ' + schedule.text + (schedule.active ? '' : ' (not running: save it again)') + (schedule.lastRun ? '. Last run ' + schedule.lastRun.at + ': ' + schedule.lastRun.message : '.') : 'No scheduled refresh. Click Change to refresh your reports automatically.' }));
+      }
+    }
+
+    // ----- Dialogs -----
+
+    function openSchedulerDialog() {
+      google.script.run.withFailureHandler(onServerError).openScheduler();
+    }
+
+    function openSettingsDialog() {
+      google.script.run.withFailureHandler(onServerError).openSettings();
+    }
+
+    function openHelpDialog() {
+      google.script.run.withFailureHandler(onServerError).showHelp();
+    }
+
+    function openPropertyManagerDialog() {
+      google.script.run.withFailureHandler(onServerError).openPropertyManager();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      showLoading(byId('report-list'), 'Loading…');
+      google.script.run.withSuccessHandler(onSidebarData).withFailureHandler(onServerError).getSidebarData();
+    });
+  </script>
 </body>
 </html>

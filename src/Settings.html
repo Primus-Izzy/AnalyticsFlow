@@ -1,242 +1,101 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <base target="_top">
-    <meta charset="utf-8">
-    <title>AnalyticsFlow Settings</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            font-size: 14px;
-            line-height: 1.5;
-            color: #202124;
-            background-color: #fafafa;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #ff9800 0%, #ff5722 100%);
-            color: white;
-            padding: 16px;
-        }
-
-        .header h1 { font-size: 18px; font-weight: 500; }
-
-        .container { padding: 16px; }
-
-        .section {
-            background: white;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            margin-bottom: 16px;
-            overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-        .section-header {
-            background: #f8f9fa;
-            padding: 12px 16px;
-            border-bottom: 1px solid #e0e0e0;
-            font-weight: 500;
-        }
-
-        .section-content { padding: 16px; }
-
-        .form-group { margin-bottom: 16px; }
-        .form-group:last-child { margin-bottom: 0; }
-
-        label {
-            display: block;
-            margin-bottom: 6px;
-            font-weight: 500;
-            color: #3c4043;
-        }
-
-        label.checkbox-label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: normal;
-            cursor: pointer;
-        }
-
-        select, input[type="number"], input[type="text"] {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #dadce0;
-            border-radius: 4px;
-            font-size: 14px;
-            font-family: inherit;
-            background: white;
-        }
-
-        select:focus, input:focus {
-            outline: none;
-            border-color: #1a73e8;
-            box-shadow: 0 0 0 1px #1a73e8;
-        }
-
-        .button {
-            background: #1a73e8;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 4px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            min-height: 36px;
-        }
-
-        .button:hover { background: #1557b0; }
-        .button:disabled { background: #f1f3f4; color: #5f6368; cursor: not-allowed; }
-
-        .button.secondary {
-            background: white;
-            color: #1a73e8;
-            border: 1px solid #dadce0;
-        }
-
-        .button.secondary:hover { background: #f8f9fa; }
-
-        .button-group { display: flex; gap: 8px; }
-
-        .alert {
-            padding: 12px 16px;
-            border-radius: 4px;
-            margin-bottom: 16px;
-        }
-
-        .alert.success { background: #e8f5e8; border: 1px solid #c3e6c3; color: #137333; }
-        .alert.error { background: #fce8e6; border: 1px solid #f9ab00; color: #d93025; }
-
-        .help-text {
-            font-size: 12px;
-            color: #5f6368;
-            margin-top: 4px;
-        }
-
-        .loading {
-            text-align: center;
-            padding: 20px;
-            color: #5f6368;
-        }
-    </style>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>AnalyticsFlow Settings</title>
+  <?!= include('Styles'); ?>
 </head>
 <body>
-    <div class="header">
-        <h1>⚙️ AnalyticsFlow Settings</h1>
-    </div>
-
-    <div class="container">
-        <div id="alertContainer"></div>
-
-        <div class="loading" id="loading">Loading settings...</div>
-
-        <div id="settingsForm" style="display: none;">
-            <div class="section">
-                <div class="section-header">Report Defaults</div>
-                <div class="section-content">
-                    <div class="form-group">
-                        <label for="defaultDateRange">Default Date Range</label>
-                        <select id="defaultDateRange">
-                            <option value="last_7_days">Last 7 Days</option>
-                            <option value="last_30_days">Last 30 Days</option>
-                            <option value="last_90_days">Last 90 Days</option>
-                            <option value="this_month">This Month</option>
-                            <option value="last_month">Last Month</option>
-                            <option value="this_year">This Year</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="maxRowsPerReport">Max Rows Per Report</label>
-                        <input type="number" id="maxRowsPerReport" min="100" max="10000" step="100">
-                        <div class="help-text">Between 100 and 10,000 rows.</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="section">
-                <div class="section-header">Notifications</div>
-                <div class="section-content">
-                    <div class="form-group">
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="emailNotifications">
-                            Email me a summary after scheduled refreshes
-                        </label>
-                        <div class="help-text">Sent to your Google account email when a scheduled refresh completes.</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="button-group">
-                <button class="button" id="saveBtn" onclick="saveSettings()">Save Settings</button>
-                <button class="button secondary" onclick="google.script.host.close()">Cancel</button>
-            </div>
+  <div class="container">
+    <div id="status-message" aria-live="polite"></div>
+    <div class="section">
+      <div class="section-header"><span>Defaults for new reports in this spreadsheet</span></div>
+      <div class="section-content">
+        <div class="form-group">
+          <label class="field" for="default-property">Default property (Quick Report uses it)</label>
+          <select id="default-property">
+            <option value="">Loading your properties…</option>
+          </select>
         </div>
+        <div class="form-group">
+          <label class="field" for="default-date-range">Default date range</label>
+          <select id="default-date-range"></select>
+        </div>
+        <div class="form-group">
+          <label class="field" for="max-rows">Maximum rows per report</label>
+          <input type="number" id="max-rows" min="1" max="100000">
+          <p class="help-text">Up to 100,000 rows. Larger reports take longer and can hit Apps Script's 6-minute limit.</p>
+        </div>
+        <p class="help-text" id="tz-help"></p>
+      </div>
     </div>
+    <div class="button-group">
+      <button type="button" class="button success" id="save-btn" onclick="saveSettingsFromForm()">Save settings</button>
+      <button type="button" class="button secondary" onclick="google.script.host.close()">Close</button>
+    </div>
+  </div>
 
-    <script>
-        function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  <?!= include('CommonScript'); ?>
+  <script>
+    let currentSettings = {};
 
-        document.addEventListener('DOMContentLoaded', loadSettings);
+    function renderSettings(settings, catalog) {
+      currentSettings = settings;
+      const presets = clearNode(byId('default-date-range'));
+      catalog.datePresets.filter(preset => preset.id !== 'custom').forEach(preset => presets.appendChild(el('option', { value: preset.id, text: preset.name })));
+      presets.value = settings.defaultDateRange;
+      byId('max-rows').value = String(settings.maxRows);
+      byId('tz-help').textContent = 'Relative date ranges are calculated in the spreadsheet\'s time zone (' + settings.timeZone + '). Change it in File > Settings.';
+      loadPropertyChoices();
+    }
 
-        function showAlert(message, type) {
-            var container = document.getElementById('alertContainer');
-            container.innerHTML = '<div class="alert ' + type + '">' + escapeHtml(message) + '</div>';
-            setTimeout(function() { container.innerHTML = ''; }, 5000);
-        }
+    function loadPropertyChoices() {
+      google.script.run
+        .withSuccessHandler(result => fillPropertyChoices(result.properties))
+        .withFailureHandler(error => {
+          fillPropertyChoices([]);
+          onServerError(error);
+        })
+        .listGa4Properties();
+    }
 
-        function loadSettings() {
-            google.script.run
-                .withSuccessHandler(function(settings) {
-                    document.getElementById('loading').style.display = 'none';
-                    document.getElementById('settingsForm').style.display = 'block';
+    function fillPropertyChoices(list) {
+      const select = clearNode(byId('default-property'));
+      select.appendChild(el('option', { value: '', text: list.length ? 'No default property' : 'No properties found' }));
+      list.forEach(property => select.appendChild(el('option', { value: property.propertyId, text: property.propertyName + ' (' + property.accountName + ')' })));
+      if (currentSettings.defaultPropertyId && !list.some(p => p.propertyId === currentSettings.defaultPropertyId)) {
+        select.appendChild(el('option', { value: currentSettings.defaultPropertyId, text: currentSettings.defaultPropertyName || currentSettings.defaultPropertyId }));
+      }
+      select.value = currentSettings.defaultPropertyId || '';
+    }
 
-                    document.getElementById('defaultDateRange').value = settings.defaultDateRange || 'last_30_days';
-                    document.getElementById('maxRowsPerReport').value = settings.maxRowsPerReport || 10000;
-                    document.getElementById('emailNotifications').checked = settings.emailNotifications !== false;
-                })
-                .withFailureHandler(function(error) {
-                    document.getElementById('loading').style.display = 'none';
-                    showAlert('Error loading settings: ' + error.message, 'error');
-                })
-                .getUserSettings();
-        }
+    function saveSettingsFromForm() {
+      const select = byId('default-property');
+      const option = select.options[select.selectedIndex];
+      const button = byId('save-btn');
+      setBusy(button, true, 'Saving…');
+      google.script.run
+        .withSuccessHandler(result => {
+          setBusy(button, false);
+          currentSettings = result.settings;
+          showMessage(result.message, 'success');
+        })
+        .withFailureHandler(onServerError)
+        .saveSettings({
+          defaultPropertyId: select.value,
+          defaultPropertyName: select.value && option ? option.textContent.replace(/ \([^)]*\)$/, '') : '',
+          defaultDateRange: byId('default-date-range').value,
+          maxRows: Number(byId('max-rows').value)
+        });
+    }
 
-        function saveSettings() {
-            var maxRows = parseInt(document.getElementById('maxRowsPerReport').value, 10);
-            if (isNaN(maxRows) || maxRows < 100 || maxRows > 10000) {
-                showAlert('Max rows must be between 100 and 10,000.', 'error');
-                return;
-            }
-
-            var newSettings = {
-                defaultDateRange: document.getElementById('defaultDateRange').value,
-                maxRowsPerReport: maxRows,
-                emailNotifications: document.getElementById('emailNotifications').checked
-            };
-
-            var btn = document.getElementById('saveBtn');
-            btn.disabled = true;
-
-            google.script.run
-                .withSuccessHandler(function(result) {
-                    btn.disabled = false;
-                    if (result.success) {
-                        showAlert('Settings saved.', 'success');
-                    } else {
-                        showAlert('Error saving settings: ' + result.error, 'error');
-                    }
-                })
-                .withFailureHandler(function(error) {
-                    btn.disabled = false;
-                    showAlert('Error saving settings: ' + error.message, 'error');
-                })
-                .updateUserSettings(newSettings);
-        }
-    </script>
+    document.addEventListener('DOMContentLoaded', () => {
+      google.script.run
+        .withSuccessHandler(data => renderSettings(data.settings, data.catalog))
+        .withFailureHandler(onServerError)
+        .getSidebarData();
+    });
+  </script>
 </body>
 </html>

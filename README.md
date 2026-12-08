@@ -1,116 +1,100 @@
 # AnalyticsFlow
 
-**Author:** [Isreal Oyarinde](https://github.com/Primus-Izzy)
+Pull your Google Analytics 4 data into Google Sheets as report sheets you can refresh with one click or on a schedule.
 
-> **Universal Analytics is not supported, and filters/segments are not
-> implemented.** Everything else below pulls live data from Google Analytics 4
-> using your own OAuth token. An earlier version of this add-on never called any
-> API: `pullGA4Data` returned `generateSampleAnalyticsData()` — `Math.random()`
-> sessions, users, bounce rates and revenue — and wrote them into the user's
-> spreadsheet under a "AnalyticsFlow Report" heading. It also listed sample
-> properties whenever the (retired) UA Management API failed. Both the sample
-> generator and every fallback path to it have been deleted. If a request fails,
-> AnalyticsFlow shows Google's error and writes nothing.
+**Author:** [Isreal Oyarinde](https://github.com/Primus-Izzy) · **Repository:** https://github.com/Primus-Izzy/AnalyticsFlow · **Website:** https://primus-izzy.github.io/AnalyticsFlow/
 
-## 1. Summary
+## Features
 
-AnalyticsFlow pulls Google Analytics 4 data into Google Sheets. You pick a GA4
-property, metrics, dimensions and a date range; AnalyticsFlow builds a sheet from
-the API response and can rebuild it on a schedule.
+- **Your GA4 properties**: lists every Google Analytics 4 property your Google account can read, grouped by account (Google Analytics Admin API), with a search box.
+- **Report builder** in the sidebar: choose a property, a date range (today, yesterday, last 7 / 28 / 30 / 90 days, this or last month, this or last year, or custom dates), up to 10 metrics and 9 dimensions from a list of common GA4 fields (active users, sessions, engagement rate, views, key events, revenue...; date, month, channel group, source / medium, campaign, landing page, page path, device, country...), plus any other GA4 field or custom dimension/metric by its API name (for example `customEvent:plan`).
+- **Filter** rows by a dimension: contains, is exactly, begins with, ends with or matches a regular expression, or exclude the matching rows.
+- **Preview** the first 10 rows before creating the report.
+- **Report sheets** filled by the Google Analytics Data API (`runReport`): four lines describing the property, the exact dates, the filter and when the data was updated (including Google's notes on thresholding, "(other)" rows or rows cut off by the row limit), the column names in row 6 and the data below. Dates are real dates, rates are percentages, durations are in seconds and revenue is labelled with your property's currency. Up to 100,000 rows per report, with paging.
+- **Saved reports**: refresh one report or all of them (relative date ranges move forward), open a report's sheet, edit a report (the sheet is updated, not duplicated), delete it (its sheet is kept), and list all reports in a sheet.
+- **Scheduled refreshes** of the reports you choose: every 1–12 hours, daily, weekly or monthly at a chosen hour in the spreadsheet's time zone, also while the spreadsheet is closed, with an email summary after every run (the default), only when a refresh fails, or never.
+- **Quick Report**: one menu click creates or refreshes a "Traffic overview" of the last 28 days for your default property (sessions, active users, new users, views and engagement rate by date).
+- **Dashboard** tab with the real number of reports, scheduled reports, refreshes in the last 24 hours, rows in your reports, failed reports and the latest refreshes.
+- **Property Manager** (all properties with their IDs, choose the default property, copy the list to a sheet), **Settings** (default property, default date range, maximum rows) and **Help**.
 
-## 2. How the data is fetched
+## Install
 
-*   **Property list** — `GET https://analyticsadmin.googleapis.com/v1beta/accountSummaries`
-    (paginated), returning every GA4 property the signed-in account can read.
-    Universal Analytics properties are not returned.
-*   **Report data** — `POST https://analyticsdata.googleapis.com/v1beta/properties/{id}:runReport`
-    with the selected `metrics`, `dimensions`, `dateRanges` and a row `limit`.
-*   **Authentication** — `UrlFetchApp` with `Authorization: Bearer <ScriptApp.getOAuthToken()>`.
-    No API key, no service account, no stored credentials.
-*   **Failures** — every call uses `muteHttpExceptions` and inspects the status
-    code. 401/403/404/429/400 are translated into a specific message (API not
-    enabled, no access to that property, property not found, quota exceeded,
-    invalid metric/dimension combination) and returned to the UI. **There is no
-    fallback to sample data anywhere.**
-*   **Data is pulled before the sheet is touched**, so a failed refresh leaves
-    the previous report intact rather than clearing it.
+**Google Workspace Marketplace:** coming soon.
 
-## 3. Core Features
+### Try it from source
 
-*   **GA4 Data Connector** — select a property, metrics, dimensions and a date
-    range (relative presets or a custom range).
-*   **Report sheets** — headers, metadata (property, date range, pull time), the
-    API rows, GA4-appropriate number formats, and a frozen header row. When GA4
-    reports more matching rows than the row limit allowed, the sheet says so
-    explicitly rather than presenting a truncated pull as complete.
-*   **Scheduled refresh** — daily, weekly or monthly time-driven triggers that
-    re-run every saved report. Each report resolves its own target sheet by
-    stored **sheet ID**, so a refresh never writes into whichever sheet happens
-    to be active in trigger context, and survives the user renaming the sheet.
-    If the container spreadsheet is unreachable, the run raises a clear error
-    instead of writing somewhere unexpected.
-*   **Refresh notifications** — an email summary of each scheduled refresh,
-    listing per-report success, rows imported, and any error. Sent for failures
-    as well as successes; previously only successes were reported.
+**(a) Without any tools**
 
-## 4. Not implemented
+1. Create a new Google Sheets spreadsheet.
+2. Open **Extensions > Apps Script**.
+3. For each file in [`src/`](src/), create a file with the same name in the Apps Script editor and paste its contents: the script files `Code.gs`, `Reports.gs` and `Schedule.gs`, and the HTML files `Sidebar.html`, `Scheduler.html`, `Settings.html`, `PropertyManager.html`, `Help.html`, `Styles.html` and `CommonScript.html` (enter the names without `.html`).
+4. Open **Project Settings**, tick **Show "appsscript.json" manifest file in editor**, then replace the contents of `appsscript.json` with [`src/appsscript.json`](src/appsscript.json). It enables the **Google Analytics Admin API** and **Google Analytics Data API** advanced services (you can also add them under **Services**).
+5. Save, then reload the spreadsheet. The AnalyticsFlow menu appears under **Extensions**.
 
-*   **Universal Analytics.** The `Analytics.Management.*` advanced-service code
-    and the `analytics` v3 advanced service have been removed; the API is retired.
-*   **Filters and segments.** The sidebar does not offer them and `runReport` is
-    sent without `dimensionFilter` or `metricFilter`.
-*   **Charts and dashboards inside the sheet.** Use the Sheets charting UI on the
-    report sheet.
-*   **Report list export.** The button that claimed to do this did nothing and
-    has been removed.
-*   **Data preview.** The "Preview Data" button showed a static message about
-    sample data and has been removed. Create the report to see real rows.
+**(b) With clasp**
 
-## 5. Technical Stack
+```bash
+npm install
+npm run deploy -- login     # sign in to Google once
+npm run deploy -- setup     # creates the Apps Script project and .clasp.json
+npm run deploy -- push      # uploads src/
+```
 
-*   **Backend:** Google Apps Script, `UrlFetchApp` against the GA4 Data API and
-    Analytics Admin API, `MailApp` for notifications, `ScriptApp` for triggers.
-*   **Frontend:** Sidebar, scheduler dialog and settings dialog in HTML Service.
-*   **Data Storage:** Report rows live in the user's sheet. Report configs,
-    schedule configs and user settings live in `PropertiesService`.
+Then, in the Apps Script editor (`npm run deploy -- open`), choose **Deploy > Test deployments > Install** and open a spreadsheet to try it. (Google does not run installable triggers in test deployments, so try scheduled refreshes with the copy-and-paste install (a) or a published version.)
 
-## 6. Setup
+If the script uses a standard Google Cloud project (needed to publish), enable the **Google Analytics Admin API** and the **Google Analytics Data API** in that project.
 
-1.  Authorise the add-on. It requests `analytics.readonly` and
-    `script.external_request`.
-2.  The Google Analytics Data API and Analytics Admin API must be enabled on the
-    script's Cloud project. If they are not, AnalyticsFlow reports exactly that
-    (HTTP 403 `accessNotConfigured`) instead of falling back to fake numbers.
+## Usage
 
-## 7. OAuth Scopes
+1. **Extensions > AnalyticsFlow > Open Analytics Connector** opens the sidebar. The first time, Google asks you to allow access to your Analytics data (read only).
+2. **Create** tab: click a **property**, choose a **date range**, tick the **metrics** and **dimensions** (or type more API names), optionally set a **filter**, then click **Preview** to see the first rows.
+3. Enter a **report name** (it is also the sheet name) and the **maximum rows**, and click **Create report**. The report sheet opens.
+4. **Reports** tab: **Refresh**, **Open**, **Edit** or **Delete** a report; **Refresh all reports**; **List reports in a sheet**.
+5. **Extensions > AnalyticsFlow > Schedule Refreshes**: choose how often, tick the reports to refresh, choose whether to get an email summary, and click **Save schedule**.
+6. **Extensions > AnalyticsFlow > Settings**: choose a default property (used by **Quick Report**), the default date range and the maximum rows per report.
+7. **Extensions > AnalyticsFlow > Quick Report** creates or refreshes the traffic overview of the default property. **Refresh All Reports** refreshes everything and shows the result.
+8. **Report Builder** opens the sidebar on the Create tab. **Property Manager** lists all your properties; **Help** explains every option.
 
-| Scope | Used for |
-| --- | --- |
-| `spreadsheets.currentonly` | Writing report sheets in the current spreadsheet |
-| `script.container.ui` | Menu, sidebar and dialogs |
-| `script.scriptapp` | Creating and deleting the refresh triggers |
-| `script.external_request` | `UrlFetchApp` calls to the GA4 APIs |
-| `analytics.readonly` | Reading GA4 properties and report data |
-| `script.send_mail` | Refresh summary emails |
-| `userinfo.email` | Addressing the summary email to the signed-in user |
+Relative date ranges are calculated in the spreadsheet's time zone (**File > Settings**); "Last N days" ends yesterday, like in Google Analytics. Report sheets are rewritten on every refresh, so build charts and formulas on another sheet that refers to them.
 
-The retired `analytics` v3 advanced service was removed from `dependencies`, and
-`gmail.send` was narrowed to `script.send_mail` (`MailApp` instead of `GmailApp`).
+## Permissions
 
-## 8. Quotas and Limits
+| Scope | Why |
+|---|---|
+| `https://www.googleapis.com/auth/analytics.readonly` | List the Google Analytics 4 properties you can read and run reports on them (Analytics Admin and Analytics Data APIs). Read only: AnalyticsFlow cannot change anything in Google Analytics. |
+| `https://www.googleapis.com/auth/spreadsheets.currentonly` | Write report sheets and the lists you ask for in the spreadsheet where you use AnalyticsFlow. It cannot open any other spreadsheet. |
+| `https://www.googleapis.com/auth/script.scriptapp` | Create and remove the time-driven trigger of your scheduled refresh. |
+| `https://www.googleapis.com/auth/script.send_mail` | Email you the result of a scheduled refresh, if you choose that in Schedule Refreshes. It cannot read your email. |
+| `https://www.googleapis.com/auth/userinfo.email` | Know your email address, to send that summary to you. |
+| `https://www.googleapis.com/auth/script.container.ui` | Show the AnalyticsFlow menu, sidebar, dialogs and messages inside Google Sheets. |
 
-*   **GA4 Data API:** subject to Google's per-property token quotas. A 429 is
-    surfaced as a quota message, not swallowed.
-*   **Row limit:** capped at 10,000 rows per request (`MAX_ROWS_PER_REQUEST`),
-    with a user-configurable ceiling in Settings.
-*   **Script runtime:** a "Refresh All" runs one `runReport` per saved report
-    sequentially; many large reports can approach the 6-minute execution cap.
-*   **Mail:** consumer accounts get 100 recipients/day, Workspace accounts 1,500.
+## Privacy
 
-## 9. Market and Competition
+AnalyticsFlow has no server of its own and does not collect analytics. It reads your Google Analytics data with your own Google account through Google's APIs and writes it only into your spreadsheet. Report definitions and settings are stored in the spreadsheet's document properties; your schedule (and whether you want email summaries) is stored in your user properties. Email summaries are sent from your Google account to your own address. No data is sent to any service outside Google.
 
-*   **Target Audience:** Marketers, analysts and site owners who want GA4 data in
-    a sheet they can pivot and chart.
-*   **Key Competitors:** Google's own GA4 Sheets connector, Looker Studio.
-*   **Competitive Advantage:** a saved-report model with scheduled rebuilds and
-    plain-English API error reporting.
+## Development
+
+```bash
+npm install
+npm test          # static checks, runtime smoke tests and unit tests (node:test)
+npm run test:ui   # renders the sidebar and dialogs in headless Chromium (needs: npx playwright install chromium)
+npm run check     # readable static-check report
+```
+
+Layout:
+
+- `src/` - the add-on: `Code.gs` (menu, dialogs, settings, properties, field catalog, helpers), `Reports.gs` (report definitions, GA4 requests, report sheets, refreshes, dashboard, Quick Report), `Schedule.gs` (scheduled refreshes and email summaries), the HTML pages (`Sidebar`, `Scheduler`, `Settings`, `PropertyManager`, `Help`) with the shared `Styles` and `CommonScript`, `appsscript.json`
+- `test/` - unit tests (`analyticsflow.test.mjs`, with fake Analytics Admin and Analytics Data services) plus the generic static and smoke tests
+- `test-ui/` - browser tests: every page clicked through (`ui.test.mjs`) and the report, schedule and dialog flows against fake Analytics services (`analyticsflow-flows.test.mjs`)
+- `tools/` - static checker, Apps Script mock runtime, UI harness and clasp deploy helper
+- `specs/` - original design notes (they describe a much larger product than this add-on implements)
+
+See [TESTING.md](TESTING.md) for the test report and [CHANGELOG.md](CHANGELOG.md) for changes.
+
+## Contributing
+
+Issues and pull requests are welcome on GitHub: https://github.com/Primus-Izzy/AnalyticsFlow. Please run `npm test` and `npm run test:ui` before opening a pull request.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

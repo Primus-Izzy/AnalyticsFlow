@@ -1,0 +1,116 @@
+<script>
+  // Shared helpers for the AnalyticsFlow sidebar and dialogs. Analytics data, report names and
+  // property names are always inserted as text (textContent / text nodes), never as HTML.
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  /** Builds an element: el('div', { className: 'x', text: 'Hi', onclick: fn }, [children]). */
+  function el(tag, props, children) {
+    const node = document.createElement(tag);
+    Object.keys(props || {}).forEach(key => {
+      const value = props[key];
+      if (value === null || value === undefined || value === false) return;
+      if (key === 'text') node.textContent = String(value);
+      else if (key === 'className') node.className = value;
+      else if (typeof value === 'function') node.addEventListener(key.replace(/^on/, ''), value);
+      else node.setAttribute(key, value === true ? '' : String(value));
+    });
+    (children || []).forEach(child => {
+      if (child === null || child === undefined || child === false) return;
+      node.appendChild(typeof child === 'object' ? child : document.createTextNode(String(child)));
+    });
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+
+  function setVisible(idOrNode, visible) {
+    const node = typeof idOrNode === 'string' ? byId(idOrNode) : idOrNode;
+    if (node) node.classList.toggle('hidden', !visible);
+  }
+
+  let messageTimer = null;
+
+  /** Shows a message at the top of the page. Errors stay until dismissed; successes fade. */
+  function showMessage(text, type) {
+    const box = byId('status-message');
+    if (!box) return;
+    clearTimeout(messageTimer);
+    clearNode(box);
+    if (!text) return;
+    box.appendChild(el('div', { className: 'message ' + (type || 'info'), role: type === 'error' ? 'alert' : 'status' }, [
+      el('span', { className: 'message-text', text: text }),
+      el('button', { type: 'button', className: 'message-close', title: 'Dismiss', 'aria-label': 'Dismiss message', text: '×', onclick: () => showMessage('') })
+    ]));
+    if (type === 'success') messageTimer = setTimeout(() => showMessage(''), 8000);
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+  }
+
+  function errorText(error) {
+    const text = String((error && error.message) || error || 'Something went wrong.');
+    return text.replace(/^(Error|Exception|ScriptError):\s*/, '');
+  }
+
+  /** Disables a button while its server call runs and shows a short "working" label. */
+  function setBusy(button, busy, busyText) {
+    if (!button) return;
+    if (busy) {
+      if (!button.dataset.label) button.dataset.label = button.textContent;
+      button.dataset.busy = 'true';
+      button.disabled = true;
+      if (busyText) button.textContent = busyText;
+    } else {
+      delete button.dataset.busy;
+      button.disabled = false;
+      if (button.dataset.label) button.textContent = button.dataset.label;
+      delete button.dataset.label;
+    }
+  }
+
+  /** Failure handler for every server call: shows the message and re-enables busy buttons. */
+  function onServerError(error) {
+    document.querySelectorAll('button[data-busy]').forEach(button => setBusy(button, false));
+    document.querySelectorAll('[data-loading]').forEach(node => {
+      clearNode(node).appendChild(el('div', { className: 'empty-state', text: errorText(error) }));
+      delete node.dataset.loading;
+    });
+    showMessage(errorText(error), 'error');
+  }
+
+  function showLoading(node, text) {
+    clearNode(node).appendChild(el('div', { className: 'loading' }, [el('div', { className: 'spinner' }), text || 'Loading…']));
+    node.dataset.loading = 'true';
+  }
+
+  function doneLoading(node) {
+    delete node.dataset.loading;
+    return clearNode(node);
+  }
+
+  /** Two-step confirmation for destructive buttons: the first click arms, the second confirms. */
+  function confirmClick(button, confirmText, action) {
+    if (button.dataset.armed === 'true') {
+      delete button.dataset.armed;
+      button.classList.remove('confirm');
+      button.textContent = button.dataset.original;
+      action();
+      return;
+    }
+    button.dataset.armed = 'true';
+    button.dataset.original = button.textContent;
+    button.textContent = confirmText;
+    button.classList.add('confirm');
+    setTimeout(() => {
+      if (button.dataset.armed === 'true') {
+        delete button.dataset.armed;
+        button.classList.remove('confirm');
+        button.textContent = button.dataset.original;
+      }
+    }, 6000);
+  }
+</script>

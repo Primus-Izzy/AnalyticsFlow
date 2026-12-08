@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>Google Analytics Properties</title>
+  <?!= include('Styles'); ?>
+  <style>
+    #property-table-wrap {
+      max-height: 380px;
+      overflow: auto;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="status-message" aria-live="polite"></div>
+    <p class="help-text" style="margin-top: 0;">The Google Analytics 4 properties your Google account can read. The default property is used by Quick Report and preselected in the sidebar.</p>
+    <div class="row" style="margin-bottom: 8px;">
+      <input type="search" id="search" placeholder="Search by account, property or ID" aria-label="Search properties" oninput="renderTable()">
+      <span class="help-text" id="count" style="align-self: center;"></span>
+    </div>
+    <div id="property-table-wrap"></div>
+    <div class="button-group" style="margin-top: 12px;">
+      <button type="button" class="button secondary" id="reload-btn" onclick="loadProperties()">Reload</button>
+      <button type="button" class="button secondary" id="export-btn" onclick="exportProperties()">Copy the list to a sheet</button>
+      <button type="button" class="button secondary" onclick="google.script.host.close()">Close</button>
+    </div>
+  </div>
+
+  <?!= include('CommonScript'); ?>
+  <script>
+    let allProperties = [];
+    let defaultPropertyId = '';
+
+    function loadProperties() {
+      showLoading(byId('property-table-wrap'), 'Loading your Google Analytics properties…');
+      setBusy(byId('reload-btn'), true);
+      google.script.run
+        .withSuccessHandler(data => {
+          defaultPropertyId = data.settings.defaultPropertyId;
+          google.script.run
+            .withSuccessHandler(result => {
+              setBusy(byId('reload-btn'), false);
+              allProperties = result.properties;
+              renderTable();
+            })
+            .withFailureHandler(onServerError)
+            .listGa4Properties();
+        })
+        .withFailureHandler(onServerError)
+        .getSidebarData();
+    }
+
+    function renderTable() {
+      const wrap = doneLoading(byId('property-table-wrap'));
+      const query = byId('search').value.trim().toLowerCase();
+      const rows = allProperties.filter(p => !query || (p.accountName + ' ' + p.propertyName + ' ' + p.propertyId).toLowerCase().indexOf(query) >= 0);
+      byId('count').textContent = rows.length + ' of ' + allProperties.length + (allProperties.length === 1 ? ' property' : ' properties');
+      if (!rows.length) {
+        wrap.appendChild(el('div', { className: 'empty-state', text: allProperties.length ? 'No property matches your search.' : 'No Google Analytics 4 properties were found for your Google account.' }));
+        return;
+      }
+      const head = el('tr', {}, ['Account', 'Property', 'Property ID', 'Type', ''].map(title => el('th', { text: title })));
+      const body = rows.map(property => {
+        const isDefault = property.propertyId === defaultPropertyId;
+        return el('tr', {}, [
+          el('td', { text: property.accountName }),
+          el('td', { text: property.propertyName }),
+          el('td', { text: property.propertyId.replace('properties/', '') }),
+          el('td', { text: property.propertyType }),
+          el('td', {}, [isDefault
+            ? el('span', { className: 'badge ok', text: 'Default' })
+            : el('button', { type: 'button', className: 'button secondary small', text: 'Make default', onclick: event => makeDefault(property, event.currentTarget) })])
+        ]);
+      });
+      wrap.appendChild(el('table', { className: 'data' }, [el('thead', {}, [head]), el('tbody', {}, body)]));
+    }
+
+    function makeDefault(property, button) {
+      setBusy(button, true, 'Saving…');
+      google.script.run
+        .withSuccessHandler(result => {
+          defaultPropertyId = result.settings.defaultPropertyId;
+          renderTable();
+          showMessage('"' + property.propertyName + '" is now the default property.', 'success');
+        })
+        .withFailureHandler(onServerError)
+        .setDefaultProperty(property.propertyId, property.propertyName);
+    }
+
+    function exportProperties() {
+      const button = byId('export-btn');
+      setBusy(button, true, 'Copying…');
+      google.script.run
+        .withSuccessHandler(result => {
+          setBusy(button, false);
+          showMessage(result.message, 'success');
+        })
+        .withFailureHandler(onServerError)
+        .exportPropertyList();
+    }
+
+    document.addEventListener('DOMContentLoaded', loadProperties);
+  </script>
+</body>
+</html>

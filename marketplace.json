@@ -1,0 +1,91 @@
+{
+  "name": "AnalyticsFlow",
+  "tagline": "Google Analytics 4 reports in Google Sheets, refreshed on your schedule",
+  "shortDescription": "Build Google Analytics 4 reports in a sidebar and get them as Google Sheets: pick a property, dates, metrics and dimensions, preview, refresh with one click or on a schedule.",
+  "description": "AnalyticsFlow brings your Google Analytics 4 data into Google Sheets. Open the sidebar, pick one of the GA4 properties your Google account can read, choose a date range, metrics such as sessions, active users, views, key events and revenue, and dimensions such as date, channel group, source / medium, landing page or country. Custom dimensions and metrics can be added by their API name, and an optional filter keeps or excludes rows.\n\nPreview the first rows, then create the report. Each report gets its own sheet with a short description of the property, the exact dates and the time of the last update, followed by the data: real dates, percentages for rates, seconds for durations and your property's currency for revenue. When Google Analytics withholds rows for privacy or groups rare values, the sheet says so.\n\nKeep reports up to date with one click, refresh them all from the menu, or schedule a refresh every few hours, daily, weekly or monthly, even while the spreadsheet is closed. You can get an email summary after every scheduled refresh (the default), only when something fails, or never.\n\nQuick Report creates a 28-day traffic overview for your default property in one click, the Property Manager lists all your properties with their IDs, and the dashboard shows how many reports you have and how fresh they are.\n\nAnalyticsFlow uses Google's official Analytics Admin and Analytics Data APIs with read-only access through your own Google account. It has no server of its own: your data goes only from Google Analytics into your spreadsheet.",
+  "category": "Marketing & analytics",
+  "features": [
+    "Lists all Google Analytics 4 properties you can read, grouped by account",
+    "Report builder with date presets or custom dates, up to 10 metrics and 9 dimensions",
+    "Custom dimensions and metrics by API name, and an optional include or exclude filter",
+    "Preview the first 10 rows before creating a report",
+    "Report sheets with real dates, percentages, durations and currency, up to 100,000 rows",
+    "Notes on thresholding, (other) rows and row limits in every report",
+    "Refresh, edit, open and delete saved reports; list them in a sheet",
+    "Scheduled refreshes every few hours, daily, weekly or monthly in your time zone",
+    "Email summary after scheduled refreshes: after every run (default), only on failure, or never",
+    "One-click Quick Report for your default property",
+    "Property Manager with property IDs and a copy-to-sheet option",
+    "Dashboard with report counts, rows and the latest refreshes"
+  ],
+  "howToUse": [
+    "Open a spreadsheet and choose Extensions > AnalyticsFlow > Open Analytics Connector.",
+    "Allow AnalyticsFlow to read your Google Analytics data (read only).",
+    "Click a property, choose a date range and tick the metrics and dimensions you need.",
+    "Click Preview to check the first rows, enter a report name and click Create report.",
+    "Refresh reports from the Reports tab or with Extensions > AnalyticsFlow > Refresh All Reports.",
+    "Choose Extensions > AnalyticsFlow > Schedule Refreshes to keep the reports up to date automatically."
+  ],
+  "scopes": [
+    {
+      "scope": "https://www.googleapis.com/auth/analytics.readonly",
+      "why": "Lists the Google Analytics 4 properties you can read and runs the reports you build on them, through the Google Analytics Admin and Data APIs. Read only: AnalyticsFlow cannot change anything in Google Analytics."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.container.ui",
+      "why": "Shows the AnalyticsFlow menu, the sidebar, the Schedule, Settings, Property Manager and Help dialogs and messages inside Google Sheets."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.scriptapp",
+      "why": "Creates and removes the time-driven trigger that runs your scheduled refresh while the spreadsheet is closed."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/script.send_mail",
+      "why": "Emails you the summary of a scheduled refresh: after every run by default, or only when a refresh fails, or never, as you choose for the schedule. It cannot read your email."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/spreadsheets.currentonly",
+      "why": "Writes report sheets, the report list and the property list into the spreadsheet where you use AnalyticsFlow. It cannot access any other spreadsheet."
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/userinfo.email",
+      "why": "Reads your email address so the scheduled refresh summary can be sent to you."
+    }
+  ],
+  "dataUse": [
+    "AnalyticsFlow reads Google Analytics 4 data with your own Google account, read only, for the properties and fields you choose.",
+    "Report data is written only into the spreadsheet in which you use AnalyticsFlow.",
+    "Report definitions and settings are stored in the spreadsheet's document properties.",
+    "Your schedule and your email summary choice are stored in your user properties; summaries are emailed from your account to your own address.",
+    "No data is sent to any service outside Google, and AnalyticsFlow does not collect analytics."
+  ],
+  "externalServices": [],
+  "keywords": [
+    "Google Analytics",
+    "GA4",
+    "Google Analytics 4",
+    "analytics report",
+    "website traffic",
+    "marketing report",
+    "scheduled report",
+    "dashboard",
+    "sessions",
+    "key events",
+    "Google Sheets add-on"
+  ],
+  "screenshot": {
+    "open": "openAnalyticsConnector",
+    "sheet": "Traffic overview (example data)",
+    "setup": [
+      {
+        "eval": "AnalyticsAdmin = { AccountSummaries: { list: function () { return { accountSummaries: [{ account: 'accounts/1', displayName: 'Example Co (demo)', propertySummaries: [{ property: 'properties/100000001', displayName: 'Example Store (demo)', propertyType: 'PROPERTY_TYPE_ORDINARY' }, { property: 'properties/100000002', displayName: 'Example Blog (demo)', propertyType: 'PROPERTY_TYPE_ORDINARY' }] }] }; } } };"
+      },
+      {
+        "eval": "AnalyticsData = { Properties: { runReport: function (request) { var rows = []; var start = new Date(request.dateRanges[0].startDate + 'T12:00:00Z'); for (var i = 0; i < 18; i++) { var day = new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10).replace(/-/g, ''); var sessions = 820 + ((i * 137) % 260); rows.push({ dimensionValues: [{ value: day }], metricValues: [{ value: String(sessions) }, { value: String(Math.round(sessions * 0.78)) }, { value: String(Math.round(sessions * 0.31)) }, { value: String(Math.round(sessions * 2.4)) }, { value: String(0.55 + ((i * 7) % 20) / 100) }] }); } return { dimensionHeaders: [{ name: 'date' }], metricHeaders: [{ name: 'sessions', type: 'TYPE_INTEGER' }, { name: 'activeUsers', type: 'TYPE_INTEGER' }, { name: 'newUsers', type: 'TYPE_INTEGER' }, { name: 'screenPageViews', type: 'TYPE_INTEGER' }, { name: 'engagementRate', type: 'TYPE_FLOAT' }], rows: rows, rowCount: rows.length, metadata: { currencyCode: 'USD' } }; } } };"
+      },
+      {
+        "eval": "saveSettings({ defaultPropertyId: 'properties/100000001', defaultPropertyName: 'Example Store (demo)', defaultDateRange: 'last_28_days', maxRows: 10000 }); createReport({ name: 'Traffic overview (example data)', propertyId: 'properties/100000001', propertyName: 'Example Store (demo)', accountName: 'Example Co (demo)', dateRange: { preset: 'last_28_days' }, metrics: ['sessions', 'activeUsers', 'newUsers', 'screenPageViews', 'engagementRate'], dimensions: ['date'], maxRows: 1000, autoRefresh: true });"
+      }
+    ]
+  }
+}

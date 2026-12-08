@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnalyticsFlow: Google Analytics 4 reports in Google Sheets, refreshed on your schedule</title>
+<meta name="description" content="Build Google Analytics 4 reports in a sidebar and get them as Google Sheets: pick a property, dates, metrics and dimensions, preview, refresh with one click or on a schedule.">
+<link rel="icon" href="assets/icon-128.png">
+<style>:root{--accent:hsl(138 65% 34%);--bg:#ffffff;--fg:#1d2330;--muted:#5b6475;--card:#f5f7fa;--line:#e3e7ee;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#11141a;--fg:#e8ebf1;--muted:#a3abba;--card:#1a1f28;--line:#2a313d;--code:#232a35}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+a{color:var(--accent)}@media (prefers-color-scheme:dark){a{color:color-mix(in srgb,var(--accent) 55%,#fff)}}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header.top{border-bottom:1px solid var(--line)}header.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
+header.top a.home{display:flex;align-items:center;gap:10px;color:var(--fg);text-decoration:none;font-weight:600}
+header.top nav{margin-left:auto;display:flex;gap:18px;font-size:15px}header.top nav a{color:var(--muted);text-decoration:none}
+.hero{display:grid;grid-template-columns:1fr;gap:28px;padding:48px 0 24px}
+@media(min-width:820px){.hero{grid-template-columns:1.05fr .95fr;align-items:center}}
+.hero h1{font-size:clamp(30px,5vw,44px);line-height:1.15;margin:12px 0}.hero p.lead{font-size:19px;color:var(--muted);margin:0 0 22px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line);color:var(--fg);background:var(--card)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn[aria-disabled=true]{opacity:.7;cursor:default}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}.shot img{display:block;width:100%;height:auto}
+section{padding:28px 0;border-top:1px solid var(--line)}section h2{font-size:24px;margin:0 0 14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+code{background:var(--code);padding:2px 6px;border-radius:6px;font-size:.85em;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;padding:26px 0 40px}
+.legal h1{font-size:34px;margin:36px 0 6px}.legal h2{font-size:21px;margin-top:30px}.legal p.meta{color:var(--muted)}
+.cat{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:8px 0 40px}
+.cat a.item{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);text-decoration:none}
+.cat a.item:hover{border-color:var(--accent)}.cat .item p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--code);color:var(--muted)}</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="home" href="./"><img src="assets/icon-128.png" width="32" height="32" alt="">AnalyticsFlow</a>
+<nav><a href="./#features">Features</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/Primus-Izzy/AnalyticsFlow">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<div class="hero">
+  <div>
+    <img src="assets/icon-128.png" width="72" height="72" alt="">
+    <h1>AnalyticsFlow</h1>
+    <p class="lead">Google Analytics 4 reports in Google Sheets, refreshed on your schedule</p>
+    <div class="btns"><span class="btn primary" aria-disabled="true">Google Workspace Marketplace: coming soon</span><a class="btn" href="https://github.com/Primus-Izzy/AnalyticsFlow">View source on GitHub</a></div>
+  </div>
+  <div class="shot"><img src="assets/screenshot-1.png" width="1280" height="800" alt="AnalyticsFlow sidebar in a spreadsheet"></div>
+</div>
+<section><p>AnalyticsFlow brings your Google Analytics 4 data into Google Sheets. Open the sidebar, pick one of the GA4 properties your Google account can read, choose a date range, metrics such as sessions, active users, views, key events and revenue, and dimensions such as date, channel group, source / medium, landing page or country. Custom dimensions and metrics can be added by their API name, and an optional filter keeps or excludes rows.</p><p>Preview the first rows, then create the report. Each report gets its own sheet with a short description of the property, the exact dates and the time of the last update, followed by the data: real dates, percentages for rates, seconds for durations and your property&#39;s currency for revenue. When Google Analytics withholds rows for privacy or groups rare values, the sheet says so.</p><p>Keep reports up to date with one click, refresh them all from the menu, or schedule a refresh every few hours, daily, weekly or monthly, even while the spreadsheet is closed. You can get an email summary after every scheduled refresh (the default), only when something fails, or never.</p><p>Quick Report creates a 28-day traffic overview for your default property in one click, the Property Manager lists all your properties with their IDs, and the dashboard shows how many reports you have and how fresh they are.</p><p>AnalyticsFlow uses Google&#39;s official Analytics Admin and Analytics Data APIs with read-only access through your own Google account. It has no server of its own: your data goes only from Google Analytics into your spreadsheet.</p></section>
+<section id="features"><h2>Features</h2><div class="grid"><div class="card">Lists all Google Analytics 4 properties you can read, grouped by account</div><div class="card">Report builder with date presets or custom dates, up to 10 metrics and 9 dimensions</div><div class="card">Custom dimensions and metrics by API name, and an optional include or exclude filter</div><div class="card">Preview the first 10 rows before creating a report</div><div class="card">Report sheets with real dates, percentages, durations and currency, up to 100,000 rows</div><div class="card">Notes on thresholding, (other) rows and row limits in every report</div><div class="card">Refresh, edit, open and delete saved reports; list them in a sheet</div><div class="card">Scheduled refreshes every few hours, daily, weekly or monthly in your time zone</div><div class="card">Email summary after scheduled refreshes: after every run (default), only on failure, or never</div><div class="card">One-click Quick Report for your default property</div><div class="card">Property Manager with property IDs and a copy-to-sheet option</div><div class="card">Dashboard with report counts, rows and the latest refreshes</div></div></section>
+<section id="how"><h2>How to use</h2><ol class="steps"><li>Open a spreadsheet and choose Extensions &gt; AnalyticsFlow &gt; Open Analytics Connector.</li><li>Allow AnalyticsFlow to read your Google Analytics data (read only).</li><li>Click a property, choose a date range and tick the metrics and dimensions you need.</li><li>Click Preview to check the first rows, enter a report name and click Create report.</li><li>Refresh reports from the Reports tab or with Extensions &gt; AnalyticsFlow &gt; Refresh All Reports.</li><li>Choose Extensions &gt; AnalyticsFlow &gt; Schedule Refreshes to keep the reports up to date automatically.</li></ol></section>
+<section id="install"><h2>Install</h2>
+<p>AnalyticsFlow is being reviewed for the Google Workspace Marketplace. Until then you can install it from source: the <a href="https://github.com/Primus-Izzy/AnalyticsFlow#install">README</a> explains how, with or without developer tools.</p></section>
+<section id="permissions"><h2>Permissions</h2>
+<table><thead><tr><th>Google shows</th><th>Why AnalyticsFlow needs it</th></tr></thead><tbody>
+<tr><td>See and download your Google Analytics data<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>analytics.<wbr>readonly</code></td><td>Lists the Google Analytics 4 properties you can read and runs the reports you build on them, through the Google Analytics Admin and Data APIs. Read only: AnalyticsFlow cannot change anything in Google Analytics.</td></tr>
+<tr><td>Display and run third-party web content in prompts and sidebars inside Google applications<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>container.<wbr>ui</code></td><td>Shows the AnalyticsFlow menu, the sidebar, the Schedule, Settings, Property Manager and Help dialogs and messages inside Google Sheets.</td></tr>
+<tr><td>Allow the add-on to run when you are not present (triggers)<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>scriptapp</code></td><td>Creates and removes the time-driven trigger that runs your scheduled refresh while the spreadsheet is closed.</td></tr>
+<tr><td>Send email as you<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>script.<wbr>send_mail</code></td><td>Emails you the summary of a scheduled refresh: after every run by default, or only when a refresh fails, or never, as you choose for the schedule. It cannot read your email.</td></tr>
+<tr><td>View and manage the spreadsheet you use the add-on in<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>spreadsheets.<wbr>currentonly</code></td><td>Writes report sheets, the report list and the property list into the spreadsheet where you use AnalyticsFlow. It cannot access any other spreadsheet.</td></tr>
+<tr><td>See your primary Google Account email address<br><code>https:/<wbr>/<wbr>www.<wbr>googleapis.<wbr>com/<wbr>auth/<wbr>userinfo.<wbr>email</code></td><td>Reads your email address so the scheduled refresh summary can be sent to you.</td></tr>
+</tbody></table>
+<p>Read the <a href="privacy.html">privacy policy</a> for what happens to your data.</p></section>
+<section id="support"><h2>Support</h2><p>Questions, bugs and feature requests: <a href="https://github.com/Primus-Izzy/AnalyticsFlow/issues">open an issue on GitHub</a>. Contributions are welcome.</p></section>
+</main>
+<footer><div class="wrap">
+AnalyticsFlow is open source under the MIT License. Not affiliated with or endorsed by Google. Google Sheets and Google Workspace are trademarks of Google LLC.
+<br><a href="https://primus-izzy.github.io/">All add-ons</a> · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a> · <a href="https://github.com/Primus-Izzy/AnalyticsFlow/issues">Support</a>
+</div></footer>
+</body>
+</html>

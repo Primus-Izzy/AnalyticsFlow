@@ -1,335 +1,183 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <base target="_top">
-    <meta charset="utf-8">
-    <title>Analytics Refresh Scheduler</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            font-size: 14px;
-            line-height: 1.5;
-            color: #202124;
-            background-color: #fafafa;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #ff9800 0%, #ff5722 100%);
-            color: white;
-            padding: 16px;
-        }
-
-        .header h1 { font-size: 18px; font-weight: 500; }
-
-        .container { padding: 16px; }
-
-        .section {
-            background: white;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            margin-bottom: 16px;
-            overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-        .section-header {
-            background: #f8f9fa;
-            padding: 12px 16px;
-            border-bottom: 1px solid #e0e0e0;
-            font-weight: 500;
-        }
-
-        .section-content { padding: 16px; }
-
-        .form-group { margin-bottom: 16px; }
-        .form-group:last-child { margin-bottom: 0; }
-
-        label {
-            display: block;
-            margin-bottom: 6px;
-            font-weight: 500;
-            color: #3c4043;
-        }
-
-        select, input {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #dadce0;
-            border-radius: 4px;
-            font-size: 14px;
-            font-family: inherit;
-            background: white;
-        }
-
-        select:focus, input:focus {
-            outline: none;
-            border-color: #1a73e8;
-            box-shadow: 0 0 0 1px #1a73e8;
-        }
-
-        .button {
-            background: #1a73e8;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 4px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            min-height: 36px;
-        }
-
-        .button:hover { background: #1557b0; }
-        .button:disabled { background: #f1f3f4; color: #5f6368; cursor: not-allowed; }
-
-        .button.secondary {
-            background: white;
-            color: #1a73e8;
-            border: 1px solid #dadce0;
-        }
-
-        .button.secondary:hover { background: #f8f9fa; }
-
-        .button.danger {
-            background: white;
-            color: #d93025;
-            border: 1px solid #dadce0;
-        }
-
-        .button.danger:hover { background: #fce8e6; }
-
-        .button-group { display: flex; gap: 8px; }
-
-        .alert {
-            padding: 12px 16px;
-            border-radius: 4px;
-            margin-bottom: 16px;
-        }
-
-        .alert.success { background: #e8f5e8; border: 1px solid #c3e6c3; color: #137333; }
-        .alert.error { background: #fce8e6; border: 1px solid #f9ab00; color: #d93025; }
-        .alert.info { background: #e8f0fe; border: 1px solid #aecbfa; color: #1a73e8; }
-
-        .schedule-list {
-            border: 1px solid #e0e0e0;
-            border-radius: 4px;
-            background: white;
-            max-height: 140px;
-            overflow-y: auto;
-        }
-
-        .schedule-item {
-            padding: 12px;
-            border-bottom: 1px solid #f1f3f4;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            font-size: 13px;
-        }
-
-        .schedule-item:last-child { border-bottom: none; }
-
-        .schedule-desc { font-weight: 500; color: #202124; }
-        .schedule-meta { font-size: 12px; color: #5f6368; }
-
-        .empty-state {
-            text-align: center;
-            padding: 20px;
-            color: #5f6368;
-            font-size: 13px;
-        }
-
-        .help-text {
-            font-size: 12px;
-            color: #5f6368;
-            margin-top: 8px;
-        }
-
-        .hidden { display: none !important; }
-    </style>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>Schedule Refreshes</title>
+  <?!= include('Styles'); ?>
 </head>
 <body>
-    <div class="header">
-        <h1>⏰ Refresh Scheduler</h1>
+  <div class="container">
+    <div id="status-message" aria-live="polite"></div>
+    <p class="help-text" style="margin-top: 0;">AnalyticsFlow can refresh your reports automatically, also while the spreadsheet is closed. The schedule runs with your Google account; each person can have one schedule per spreadsheet.</p>
+
+    <div class="section">
+      <div class="section-header"><span>How often</span></div>
+      <div class="section-content">
+        <div class="row">
+          <div>
+            <label class="field" for="frequency">Refresh</label>
+            <select id="frequency" onchange="updateTimingFields()">
+              <option value="daily">Every day</option>
+              <option value="hourly">Every few hours</option>
+              <option value="weekly">Every week</option>
+              <option value="monthly">Every month</option>
+            </select>
+          </div>
+          <div id="hours-field">
+            <label class="field" for="every-hours">Every</label>
+            <select id="every-hours">
+              <option value="1">hour</option>
+              <option value="2">2 hours</option>
+              <option value="4">4 hours</option>
+              <option value="6">6 hours</option>
+              <option value="8">8 hours</option>
+              <option value="12">12 hours</option>
+            </select>
+          </div>
+          <div id="weekday-field">
+            <label class="field" for="week-day">On</label>
+            <select id="week-day">
+              <option value="MONDAY">Monday</option>
+              <option value="TUESDAY">Tuesday</option>
+              <option value="WEDNESDAY">Wednesday</option>
+              <option value="THURSDAY">Thursday</option>
+              <option value="FRIDAY">Friday</option>
+              <option value="SATURDAY">Saturday</option>
+              <option value="SUNDAY">Sunday</option>
+            </select>
+          </div>
+          <div id="monthday-field">
+            <label class="field" for="month-day">On day</label>
+            <select id="month-day"></select>
+          </div>
+          <div id="hour-field">
+            <label class="field" for="hour">Around</label>
+            <select id="hour"></select>
+          </div>
+        </div>
+        <p class="help-text" id="tz-help"></p>
+      </div>
     </div>
 
-    <div class="container">
-        <div id="alertContainer"></div>
-
-        <div class="section">
-            <div class="section-header">New Schedule</div>
-            <div class="section-content">
-                <div class="form-group">
-                    <label for="frequency">Frequency</label>
-                    <select id="frequency" onchange="updateFrequencyFields()">
-                        <option value="daily">Daily</option>
-                        <option value="weekly">Weekly</option>
-                        <option value="monthly">Monthly</option>
-                    </select>
-                </div>
-
-                <div class="form-group hidden" id="weekDayGroup">
-                    <label for="weekDay">Day of Week</label>
-                    <select id="weekDay">
-                        <option value="MONDAY">Monday</option>
-                        <option value="TUESDAY">Tuesday</option>
-                        <option value="WEDNESDAY">Wednesday</option>
-                        <option value="THURSDAY">Thursday</option>
-                        <option value="FRIDAY">Friday</option>
-                        <option value="SATURDAY">Saturday</option>
-                        <option value="SUNDAY">Sunday</option>
-                    </select>
-                </div>
-
-                <div class="form-group hidden" id="monthDayGroup">
-                    <label for="monthDay">Day of Month</label>
-                    <input type="number" id="monthDay" min="1" max="28" value="1">
-                </div>
-
-                <div class="form-group">
-                    <label for="hour">Hour of Day (0–23)</label>
-                    <input type="number" id="hour" min="0" max="23" value="9">
-                </div>
-
-                <div class="button-group">
-                    <button class="button" id="createBtn" onclick="createSchedule()">Create Schedule</button>
-                    <button class="button secondary" onclick="google.script.host.close()">Close</button>
-                </div>
-                <div class="help-text">
-                    Each schedule refreshes all saved reports at the chosen time. Times use the script's time zone.
-                </div>
-            </div>
-        </div>
-
-        <div class="section">
-            <div class="section-header">Existing Schedules</div>
-            <div class="section-content">
-                <div class="schedule-list" id="scheduleList">
-                    <div class="empty-state">Loading schedules...</div>
-                </div>
-            </div>
-        </div>
+    <div class="section">
+      <div class="section-header"><span>Reports to refresh</span></div>
+      <div class="section-content">
+        <div class="field-list" id="report-checks"></div>
+      </div>
     </div>
 
-    <script>
-        function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    <div class="section">
+      <div class="section-header"><span>Email summary</span></div>
+      <div class="section-content">
+        <select id="notify" aria-label="Email summary">
+          <option value="always">Email me after every scheduled refresh</option>
+          <option value="failures">Email me only when a refresh fails</option>
+          <option value="never">Never email me</option>
+        </select>
+        <p class="help-text" id="email-help"></p>
+      </div>
+    </div>
 
-        document.addEventListener('DOMContentLoaded', loadSchedules);
+    <div class="section">
+      <div class="section-header"><span>Current schedule</span></div>
+      <div class="section-content" id="schedule-status"></div>
+    </div>
 
-        function updateFrequencyFields() {
-            var freq = document.getElementById('frequency').value;
-            document.getElementById('weekDayGroup').classList.toggle('hidden', freq !== 'weekly');
-            document.getElementById('monthDayGroup').classList.toggle('hidden', freq !== 'monthly');
-        }
+    <div class="button-group">
+      <button type="button" class="button success" id="save-btn" onclick="saveScheduleFromForm()">Save schedule</button>
+      <button type="button" class="button danger hidden" id="remove-btn" onclick="removeScheduleFromForm(this)">Remove schedule</button>
+      <button type="button" class="button secondary" onclick="google.script.host.close()">Close</button>
+    </div>
+  </div>
 
-        function showAlert(message, type) {
-            var container = document.getElementById('alertContainer');
-            container.innerHTML = '<div class="alert ' + type + '">' + escapeHtml(message) + '</div>';
-            setTimeout(function() { container.innerHTML = ''; }, 5000);
-        }
+  <?!= include('CommonScript'); ?>
+  <script>
+    function fillNumberSelect(id, from, to, format) {
+      const select = clearNode(byId(id));
+      for (let value = from; value <= to; value++) select.appendChild(el('option', { value: String(value), text: format(value) }));
+    }
 
-        function createSchedule() {
-            var frequency = document.getElementById('frequency').value;
-            var hour = parseInt(document.getElementById('hour').value, 10);
+    function updateTimingFields() {
+      const frequency = byId('frequency').value;
+      setVisible('hours-field', frequency === 'hourly');
+      setVisible('weekday-field', frequency === 'weekly');
+      setVisible('monthday-field', frequency === 'monthly');
+      setVisible('hour-field', frequency !== 'hourly');
+    }
 
-            if (isNaN(hour) || hour < 0 || hour > 23) {
-                showAlert('Hour must be between 0 and 23.', 'error');
-                return;
-            }
+    function render(data) {
+      byId('tz-help').textContent = 'Times are in the spreadsheet\'s time zone (' + data.timeZone + '). Google runs the refresh within the hour you choose.';
+      byId('email-help').textContent = data.email ? 'Emails go to ' + data.email + '.' : 'Your email address is not available, so no email can be sent.';
+      const checks = clearNode(byId('report-checks'));
+      if (!data.reports.length) {
+        checks.appendChild(el('div', { className: 'empty-state', text: 'No reports yet. Create a report in the sidebar first.' }));
+      }
+      data.reports.forEach(report => checks.appendChild(el('label', { className: 'field-option' }, [
+        el('input', { type: 'checkbox', value: report.id, checked: report.autoRefresh, 'data-report': 'true' }),
+        el('span', {}, [report.name, el('small', { text: report.propertyName + ' · ' + report.dateRangeLabel })])
+      ])));
+      byId('save-btn').disabled = !data.reports.length;
+      const schedule = data.schedule;
+      setVisible('remove-btn', !!schedule);
+      const status = clearNode(byId('schedule-status'));
+      if (!schedule) {
+        status.appendChild(el('div', { className: 'item-details', text: 'No schedule yet.' }));
+        return;
+      }
+      byId('frequency').value = schedule.frequency;
+      byId('every-hours').value = String(schedule.everyHours);
+      byId('week-day').value = schedule.weekDay;
+      byId('month-day').value = String(schedule.monthDay);
+      byId('hour').value = String(schedule.hour);
+      byId('notify').value = schedule.notify;
+      updateTimingFields();
+      status.appendChild(el('div', { className: 'item-name', style: 'color: ' + (schedule.active ? '#137333' : '#c5221f'), text: (schedule.active ? 'Refreshes ' : 'Not running (save it again): ') + schedule.text }));
+      status.appendChild(el('div', { className: 'item-details', text: schedule.lastRun ? 'Last run ' + schedule.lastRun.at + ': ' + schedule.lastRun.message : 'Has not run yet.' }));
+    }
 
-            var config = { frequency: frequency, hour: hour };
+    function saveScheduleFromForm() {
+      const button = byId('save-btn');
+      setBusy(button, true, 'Saving…');
+      google.script.run
+        .withSuccessHandler(result => {
+          setBusy(button, false);
+          render(result);
+          showMessage(result.message, 'success');
+        })
+        .withFailureHandler(onServerError)
+        .saveSchedule({
+          frequency: byId('frequency').value,
+          everyHours: Number(byId('every-hours').value),
+          weekDay: byId('week-day').value,
+          monthDay: Number(byId('month-day').value),
+          hour: Number(byId('hour').value),
+          notify: byId('notify').value,
+          reportIds: Array.from(document.querySelectorAll('input[data-report]:checked')).map(input => input.value)
+        });
+    }
 
-            if (frequency === 'weekly') {
-                config.weekDay = document.getElementById('weekDay').value;
-            } else if (frequency === 'monthly') {
-                var monthDay = parseInt(document.getElementById('monthDay').value, 10);
-                if (isNaN(monthDay) || monthDay < 1 || monthDay > 28) {
-                    showAlert('Day of month must be between 1 and 28.', 'error');
-                    return;
-                }
-                config.monthDay = monthDay;
-            }
+    function removeScheduleFromForm(button) {
+      confirmClick(button, 'Click again to remove', () => {
+        setBusy(button, true, 'Removing…');
+        google.script.run
+          .withSuccessHandler(result => {
+            setBusy(button, false);
+            render(result);
+            showMessage(result.message, 'success');
+          })
+          .withFailureHandler(onServerError)
+          .removeSchedule();
+      });
+    }
 
-            var btn = document.getElementById('createBtn');
-            btn.disabled = true;
-
-            google.script.run
-                .withSuccessHandler(function(result) {
-                    btn.disabled = false;
-                    if (result.success) {
-                        showAlert('Schedule created.', 'success');
-                        loadSchedules();
-                    } else {
-                        showAlert('Error creating schedule: ' + result.error, 'error');
-                    }
-                })
-                .withFailureHandler(function(error) {
-                    btn.disabled = false;
-                    showAlert('Error creating schedule: ' + error.message, 'error');
-                })
-                .createScheduledRefresh(config);
-        }
-
-        function loadSchedules() {
-            google.script.run
-                .withSuccessHandler(displaySchedules)
-                .withFailureHandler(function(error) {
-                    document.getElementById('scheduleList').innerHTML =
-                        '<div class="empty-state">Could not load schedules: ' + escapeHtml(error.message) + '</div>';
-                })
-                .getScheduleConfigs();
-        }
-
-        function describeSchedule(s) {
-            if (s.frequency === 'weekly') {
-                var day = String(s.weekDay || 'MONDAY');
-                day = day.charAt(0) + day.slice(1).toLowerCase();
-                return 'Weekly on ' + day + ' at ' + (s.hour || 9) + ':00';
-            }
-            if (s.frequency === 'monthly') {
-                return 'Monthly on day ' + (s.monthDay || 1) + ' at ' + (s.hour || 9) + ':00';
-            }
-            return 'Daily at ' + (s.hour || 9) + ':00';
-        }
-
-        function displaySchedules(result) {
-            var container = document.getElementById('scheduleList');
-            if (!result.success || !result.schedules || result.schedules.length === 0) {
-                container.innerHTML = '<div class="empty-state">No schedules yet. Create one above.</div>';
-                return;
-            }
-
-            var html = '';
-            result.schedules.forEach(function(s) {
-                html += '<div class="schedule-item">' +
-                    '<div>' +
-                        '<div class="schedule-desc">' + escapeHtml(describeSchedule(s)) + '</div>' +
-                        '<div class="schedule-meta">Created: ' + escapeHtml(s.created ? new Date(s.created).toLocaleString() : 'Unknown') + '</div>' +
-                    '</div>' +
-                    '<button class="button danger" onclick="removeSchedule(\'' + escapeHtml(String(s.id)) + '\')">Delete</button>' +
-                '</div>';
-            });
-            container.innerHTML = html;
-        }
-
-        function removeSchedule(scheduleId) {
-            google.script.run
-                .withSuccessHandler(function(result) {
-                    if (result.success) {
-                        showAlert('Schedule deleted.', 'success');
-                        loadSchedules();
-                    } else {
-                        showAlert('Error deleting schedule: ' + result.error, 'error');
-                    }
-                })
-                .withFailureHandler(function(error) {
-                    showAlert('Error deleting schedule: ' + error.message, 'error');
-                })
-                .deleteSchedule(scheduleId);
-        }
-    </script>
+    document.addEventListener('DOMContentLoaded', () => {
+      fillNumberSelect('hour', 0, 23, value => String(value).padStart(2, '0') + ':00');
+      fillNumberSelect('month-day', 1, 28, value => String(value));
+      byId('hour').value = '6';
+      updateTimingFields();
+      google.script.run.withSuccessHandler(render).withFailureHandler(onServerError).getScheduleData();
+    });
+  </script>
 </body>
 </html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>AnalyticsFlow Help</title>
+  <?!= include('Styles'); ?>
+  <style>
+    body {
+      background: #ffffff;
+    }
+
+    .container {
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    h2 {
+      font-size: 14px;
+      color: #e65100;
+      margin: 16px 0 6px;
+    }
+
+    p,
+    li {
+      font-size: 13px;
+    }
+
+    ol,
+    ul {
+      padding-left: 20px;
+      margin: 4px 0;
+    }
+
+    li {
+      margin: 3px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <p>AnalyticsFlow brings your <strong>Google Analytics 4</strong> data into this spreadsheet as report sheets that you can refresh with one click or on a schedule. It reads your data with your own Google account through Google's official Analytics Admin and Analytics Data APIs.</p>
+
+    <h2>Create a report</h2>
+    <ol>
+      <li>Open <strong>Extensions &gt; AnalyticsFlow &gt; Open Analytics Connector</strong>.</li>
+      <li>Choose a <strong>property</strong>. You see every GA4 property your Google account can read (at least Viewer access in Google Analytics).</li>
+      <li>Choose a <strong>date range</strong>. "Last N days" ends yesterday, like in Google Analytics; "This month" includes today. Dates use the spreadsheet's time zone (File &gt; Settings).</li>
+      <li>Tick up to 10 <strong>metrics</strong> (sessions, active users, views, key events, revenue...) and up to 9 <strong>dimensions</strong> (date, channel, source / medium, page, country...). Custom dimensions and metrics can be added by their API name, for example <code>customEvent:plan</code>.</li>
+      <li>Optionally add a <strong>filter</strong>, for example "Page path contains /blog".</li>
+      <li>Click <strong>Preview</strong> to see the first rows, then <strong>Create report</strong>. The report gets its own sheet named after it.</li>
+    </ol>
+
+    <h2>The report sheet</h2>
+    <p>Rows 1 to 4 describe the report (property, dates, filter, when it was updated and any notes from Google Analytics such as thresholding). Row 6 has the column names and the data starts in row 7. Dates are real dates; rates such as engagement rate are percentages; durations are in seconds; revenue uses your property's currency. The sheet is rewritten on every refresh, so build charts and formulas on another sheet that refers to it.</p>
+
+    <h2>Refresh and schedule</h2>
+    <ul>
+      <li><strong>Refresh</strong> a report in the Reports tab, or all reports with <strong>Extensions &gt; AnalyticsFlow &gt; Refresh All Reports</strong>. Relative date ranges move forward each time.</li>
+      <li><strong>Schedule Refreshes</strong> refreshes the reports you tick every few hours, daily, weekly or monthly, also while the spreadsheet is closed, and can email you a summary (always, or only when something fails). The schedule runs with your Google account; each person can have one schedule per spreadsheet.</li>
+    </ul>
+
+    <h2>Quick Report, properties and settings</h2>
+    <ul>
+      <li><strong>Settings</strong>: the default property, the default date range and the maximum number of rows per report.</li>
+      <li><strong>Quick Report</strong> creates (or refreshes) a "Traffic overview" report of the last 28 days for the default property: sessions, active users, new users, views and engagement rate by date. Without a default property it selects those fields in the sidebar.</li>
+      <li><strong>Property Manager</strong> lists all your properties with their IDs, lets you choose the default property and copies the list to a sheet.</li>
+    </ul>
+
+    <h2>Troubleshooting</h2>
+    <ul>
+      <li><strong>No properties</strong>: your Google account needs at least Viewer access to a GA4 property. Universal Analytics properties no longer exist (Google shut them down).</li>
+      <li><strong>"is not a valid metric"</strong>: check the API name of extra fields, and that the metrics and dimensions can be combined (Google Analytics reports the problem).</li>
+      <li><strong>Missing rows</strong>: Google Analytics hides rows with very few users (thresholding) and groups rare values into "(other)"; the report sheet says when this happened. Raise <strong>Maximum rows</strong> if the note says rows were cut off.</li>
+      <li><strong>API not enabled</strong> (installed from source): enable the Google Analytics Admin API and Google Analytics Data API for the script's Google Cloud project.</li>
+    </ul>
+
+    <p class="help-text">AnalyticsFlow <?= ANALYTICSFLOW_VERSION ?> by Isreal Oyarinde. Source code, issues and privacy: github.com/Primus-Izzy/AnalyticsFlow</p>
+    <div class="button-group">
+      <button type="button" class="button secondary" onclick="google.script.host.close()">Close</button>
+    </div>
+  </div>
+</body>
+</html>
