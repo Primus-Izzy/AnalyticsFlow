@@ -1,14 +1,21 @@
 /**
- * AnalyticsFlow - Google Analytics Data Integration for Google Sheets
+ * AnalyticsFlow - Google Analytics 4 Data Integration for Google Sheets
  * Author: Isreal Oyarinde
- * 
- * A Google Sheets add-on that simplifies pulling Google Analytics data
- * directly into spreadsheets with custom reports and automated refreshes.
+ *
+ * Pulls real GA4 data into spreadsheets via the Google Analytics Data API
+ * (analyticsdata.googleapis.com) and lists properties via the Analytics Admin
+ * API (analyticsadmin.googleapis.com), authenticated with the signed-in user's
+ * own OAuth token. There is no sample-data path: if a request fails, the error
+ * from Google is surfaced and nothing is written to the sheet.
+ *
+ * Universal Analytics is not supported. The UA Management API was retired by
+ * Google and the code that called it has been removed.
  */
 
 // Global constants
-const ANALYTICSFLOW_VERSION = '1.0.0';
-const GA4_API_VERSION = 'v1beta';
+const ANALYTICSFLOW_VERSION = '2.0.0';
+const GA4_DATA_API = 'https://analyticsdata.googleapis.com/v1beta';
+const GA4_ADMIN_API = 'https://analyticsadmin.googleapis.com/v1beta';
 const MAX_ROWS_PER_REQUEST = 10000;
 
 /**
@@ -17,11 +24,11 @@ const MAX_ROWS_PER_REQUEST = 10000;
 function onOpen() {
   try {
     const ui = SpreadsheetApp.getUi();
-    ui.createMenu('AnalyticsFlow')
+    ui.createAddonMenu()
       .addItem('Open Analytics Connector', 'openAnalyticsConnector')
       .addItem('Quick Report', 'createQuickReport')
       .addSeparator()
-      .addItem('Refresh All Reports', 'refreshAllReports')
+      .addItem('Refresh All Reports', 'refreshAllReportsFromMenu')
       .addItem('Schedule Refreshes', 'openScheduler')
       .addSeparator()
       .addItem('Report Builder', 'openReportBuilder')
@@ -51,301 +58,318 @@ function openAnalyticsConnector() {
 }
 
 /**
- * Gets all available GA4 properties for the user
+ * Turns a failed Google Analytics HTTP response into a message the user can act on.
+ */
+function describeAnalyticsError_(statusCode, responseText) {
+  let apiMessage = responseText;
+  try {
+    const parsed = JSON.parse(responseText);
+    if (parsed.error && parsed.error.message) apiMessage = parsed.error.message;
+  } catch (e) {
+    // Non-JSON body; use it as-is.
+  }
+
+  if (statusCode === 401) {
+    return 'Google Analytics rejected the authorisation. Re-authorise AnalyticsFlow and try again. (' + apiMessage + ')';
+  }
+  if (statusCode === 403) {
+    if (/has not been used|is disabled|accessNotConfigured/i.test(apiMessage)) {
+      return 'The Google Analytics Data API is not enabled on this script\'s Cloud project. ' +
+             'Enable it in the Google Cloud console, then try again. (' + apiMessage + ')';
+    }
+    return 'This Google account does not have access to that GA4 property. (' + apiMessage + ')';
+  }
+  if (statusCode === 404) {
+    return 'That GA4 property was not found. Check the property ID. (' + apiMessage + ')';
+  }
+  if (statusCode === 429) {
+    return 'Google Analytics quota exceeded. Wait and try again. (' + apiMessage + ')';
+  }
+  if (statusCode === 400) {
+    return 'Google Analytics rejected the request — usually an invalid metric or dimension ' +
+           'name, or an incompatible combination. (' + apiMessage + ')';
+  }
+  return 'Google Analytics request failed (HTTP ' + statusCode + '): ' + apiMessage;
+}
+
+/**
+ * Calls a Google Analytics endpoint with the signed-in user's OAuth token.
+ * Throws with a descriptive message on any non-2xx response.
+ */
+function callAnalyticsApi_(url, method, payload) {
+  const options = {
+    method: method,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    muteHttpExceptions: true
+  };
+
+  if (payload) {
+    options.contentType = 'application/json';
+    options.payload = JSON.stringify(payload);
+  }
+
+  const response = UrlFetchApp.fetch(url, options);
+  const statusCode = response.getResponseCode();
+  const text = response.getContentText();
+
+  if (statusCode < 200 || statusCode >= 300) {
+    throw new Error(describeAnalyticsError_(statusCode, text));
+  }
+
+  return JSON.parse(text);
+}
+
+/**
+ * Lists the GA4 properties this user can read, via the Analytics Admin API.
+ * Universal Analytics properties are not returned — UA is retired.
  */
 function getGA4Properties() {
   try {
-    // Note: This requires Advanced Google Services to be enabled
-    // and the Google Analytics Data API to be available
-    
-    const accounts = Analytics.Management.Accounts.list();
     const properties = [];
-    
-    if (accounts.items) {
-      accounts.items.forEach(account => {
-        try {
-          const webProperties = Analytics.Management.Webproperties.list(account.id);
-          if (webProperties.items) {
-            webProperties.items.forEach(property => {
-              properties.push({
-                accountId: account.id,
-                accountName: account.name,
-                propertyId: property.id,
-                propertyName: property.name,
-                websiteUrl: property.websiteUrl,
-                type: property.kind === 'analytics#webproperty' ? 'UA' : 'GA4'
-              });
-            });
-          }
-        } catch (propertyError) {
-          console.warn('Error getting properties for account', account.id, propertyError);
-        }
+    let pageToken = null;
+
+    do {
+      let url = GA4_ADMIN_API + '/accountSummaries?pageSize=200';
+      if (pageToken) url += '&pageToken=' + encodeURIComponent(pageToken);
+
+      const result = callAnalyticsApi_(url, 'get', null);
+
+      (result.accountSummaries || []).forEach(account => {
+        (account.propertySummaries || []).forEach(property => {
+          properties.push({
+            accountId: account.account || '',
+            accountName: account.displayName || '',
+            // property is "properties/123456789"; keep the bare numeric id too.
+            propertyId: property.property,
+            propertyNumericId: String(property.property).replace('properties/', ''),
+            propertyName: property.displayName || property.property,
+            type: 'GA4'
+          });
+        });
       });
-    }
-    
+
+      pageToken = result.nextPageToken;
+    } while (pageToken);
+
     return {
       success: true,
-      properties: properties
+      properties: properties,
+      message: properties.length === 0
+        ? 'No GA4 properties are visible to this Google account.'
+        : `Found ${properties.length} GA4 propert${properties.length === 1 ? 'y' : 'ies'}.`
     };
-    
+
   } catch (error) {
     console.error('Error getting GA4 properties:', error);
     return {
       success: false,
-      error: error.message,
+      error: error.message || String(error),
       properties: []
     };
   }
 }
 
 /**
- * Gets sample GA4 properties for demo purposes
+ * Normalises a property reference into "properties/<numeric id>".
  */
-function getSampleGA4Properties() {
-  return {
-    success: true,
-    properties: [
-      {
-        accountId: '123456789',
-        accountName: 'My Website Account',
-        propertyId: 'properties/987654321',
-        propertyName: 'My Website - GA4',
-        websiteUrl: 'https://mywebsite.com',
-        type: 'GA4'
-      },
-      {
-        accountId: '123456789',
-        accountName: 'My Website Account',
-        propertyId: 'UA-987654321-1',
-        propertyName: 'My Website - Universal Analytics',
-        websiteUrl: 'https://mywebsite.com',
-        type: 'UA'
-      }
-    ]
-  };
+function normalisePropertyId_(propertyId) {
+  const raw = String(propertyId || '').trim();
+  if (!raw) throw new Error('No GA4 property ID was supplied.');
+  const numeric = raw.replace(/^properties\//, '');
+  if (!/^\d+$/.test(numeric)) {
+    throw new Error(`"${raw}" is not a GA4 property ID. GA4 property IDs are numeric ` +
+                    '(for example 123456789). Universal Analytics IDs such as UA-123456-1 are not supported.');
+  }
+  return 'properties/' + numeric;
 }
 
 /**
- * Pulls GA4 data based on request parameters
+ * Pulls real GA4 data via the Analytics Data API runReport endpoint.
+ * Returns { success: false, error } on any failure — there is no fallback data.
  */
-function pullGA4Data(propertyId, dateRange, metrics, dimensions, filters = []) {
+function pullGA4Data(propertyId, dateRange, metrics, dimensions, limit) {
   try {
-    // This would require the Google Analytics Data API
-    // For now, we'll return sample data structure
-    
-    const sampleData = generateSampleAnalyticsData(dateRange, metrics, dimensions);
-    
+    const property = normalisePropertyId_(propertyId);
+
+    if (!metrics || metrics.length === 0) {
+      throw new Error('Select at least one metric.');
+    }
+    if (!dateRange || !dateRange.startDate || !dateRange.endDate) {
+      throw new Error('A start date and end date are required.');
+    }
+
+    const rowLimit = Math.min(limit || getUserSettings().maxRowsPerReport || MAX_ROWS_PER_REQUEST, MAX_ROWS_PER_REQUEST);
+
+    const request = {
+      dateRanges: [{ startDate: dateRange.startDate, endDate: dateRange.endDate }],
+      metrics: metrics.map(id => ({ name: id })),
+      dimensions: (dimensions || []).map(id => ({ name: id })),
+      limit: rowLimit
+    };
+
+    const result = callAnalyticsApi_(GA4_DATA_API + '/' + property + ':runReport', 'post', request);
+
+    const dimensionHeaders = (result.dimensionHeaders || []).map(h => h.name);
+    const metricHeaders = (result.metricHeaders || []).map(h => h.name);
+    const metricTypes = (result.metricHeaders || []).map(h => h.type);
+
+    const rows = (result.rows || []).map(row => {
+      const values = (row.dimensionValues || []).map(v => v.value);
+      (row.metricValues || []).forEach((v, i) => {
+        // TYPE_INTEGER / TYPE_FLOAT / TYPE_CURRENCY etc. come back as strings.
+        const numeric = Number(v.value);
+        values.push(metricTypes[i] === 'TYPE_STRING' || isNaN(numeric) ? v.value : numeric);
+      });
+      return values;
+    });
+
     return {
       success: true,
-      data: sampleData,
-      rowCount: sampleData.rows.length,
-      propertyId: propertyId,
+      data: {
+        headers: dimensionHeaders.concat(metricHeaders),
+        rows: rows
+      },
+      rowCount: rows.length,
+      totalRowsAvailable: typeof result.rowCount === 'number' ? result.rowCount : rows.length,
+      quotaTruncated: typeof result.rowCount === 'number' && result.rowCount > rows.length,
+      propertyId: property,
       dateRange: dateRange,
       metrics: metrics,
       dimensions: dimensions
     };
-    
+
   } catch (error) {
     console.error('Error pulling GA4 data:', error);
     return {
       success: false,
-      error: error.message
+      error: error.message || String(error)
     };
   }
 }
 
 /**
- * Generates sample analytics data for testing
+ * Returns the bound spreadsheet, or throws. Time-driven triggers run without an
+ * active user, so this is checked explicitly rather than assumed.
  */
-function generateSampleAnalyticsData(dateRange, metrics, dimensions) {
-  try {
-    const startDate = new Date(dateRange.startDate);
-    const endDate = new Date(dateRange.endDate);
-    const daysDiff = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
-    
-    // Create headers
-    const headers = [...dimensions, ...metrics];
-    
-    // Generate sample rows
-    const rows = [];
-    const sources = ['google', 'direct', 'facebook', 'twitter', 'email', 'referral'];
-    const pages = ['/', '/products', '/about', '/contact', '/blog', '/services'];
-    
-    for (let i = 0; i <= daysDiff; i++) {
-      const currentDate = new Date(startDate);
-      currentDate.setDate(currentDate.getDate() + i);
-      const dateStr = currentDate.toISOString().split('T')[0];
-      
-      // Generate data for each source/page combination
-      const numEntries = Math.floor(Math.random() * 3) + 1;
-      for (let j = 0; j < numEntries; j++) {
-        const row = [];
-        
-        // Add dimension values
-        dimensions.forEach(dimension => {
-          switch (dimension) {
-            case 'date':
-              row.push(dateStr);
-              break;
-            case 'source':
-              row.push(sources[Math.floor(Math.random() * sources.length)]);
-              break;
-            case 'medium':
-              row.push(Math.random() > 0.5 ? 'organic' : 'cpc');
-              break;
-            case 'pagePath':
-              row.push(pages[Math.floor(Math.random() * pages.length)]);
-              break;
-            case 'deviceCategory':
-              row.push(['desktop', 'mobile', 'tablet'][Math.floor(Math.random() * 3)]);
-              break;
-            case 'country':
-              row.push(['United States', 'United Kingdom', 'Canada', 'Australia'][Math.floor(Math.random() * 4)]);
-              break;
-            default:
-              row.push(`${dimension}_value_${j}`);
-          }
-        });
-        
-        // Add metric values
-        metrics.forEach(metric => {
-          switch (metric) {
-            case 'sessions':
-              row.push(Math.floor(Math.random() * 1000) + 10);
-              break;
-            case 'users':
-              row.push(Math.floor(Math.random() * 800) + 5);
-              break;
-            case 'pageviews':
-              row.push(Math.floor(Math.random() * 2000) + 20);
-              break;
-            case 'bounceRate':
-              row.push((Math.random() * 0.8 + 0.1).toFixed(4));
-              break;
-            case 'sessionDuration':
-              row.push(Math.floor(Math.random() * 300) + 30);
-              break;
-            case 'conversions':
-              row.push(Math.floor(Math.random() * 50));
-              break;
-            case 'revenue':
-              row.push((Math.random() * 1000).toFixed(2));
-              break;
-            default:
-              row.push(Math.floor(Math.random() * 100));
-          }
-        });
-        
-        rows.push(row);
-      }
-    }
-    
-    return {
-      headers: headers,
-      rows: rows
-    };
-    
-  } catch (error) {
-    console.error('Error generating sample data:', error);
-    return {
-      headers: ['date', 'sessions'],
-      rows: [['2024-01-01', '100']]
-    };
+function getBoundSpreadsheet_() {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!spreadsheet) {
+    throw new Error('AnalyticsFlow could not reach the spreadsheet it is installed in. ' +
+                    'Open the spreadsheet and run the refresh from the sidebar.');
   }
+  return spreadsheet;
 }
 
 /**
- * Creates a report sheet with GA data
+ * Resolves a report's sheet by its stored numeric sheet ID, falling back to the
+ * sheet name. Resolving by ID keeps a refresh pointed at the same sheet after
+ * the user renames it, and never touches whichever sheet happens to be active.
+ */
+function resolveReportSheet_(spreadsheet, sheetId, sheetName) {
+  if (typeof sheetId === 'number') {
+    const sheets = spreadsheet.getSheets();
+    for (let i = 0; i < sheets.length; i++) {
+      if (sheets[i].getSheetId() === sheetId) return sheets[i];
+    }
+  }
+  return spreadsheet.getSheetByName(sheetName);
+}
+
+/** Number formats keyed by GA4 metric name. */
+const GA4_NUMBER_FORMATS = {
+  sessions: '#,##0',
+  totalUsers: '#,##0',
+  newUsers: '#,##0',
+  activeUsers: '#,##0',
+  screenPageViews: '#,##0',
+  eventCount: '#,##0',
+  conversions: '#,##0',
+  bounceRate: '0.00%',
+  engagementRate: '0.00%',
+  totalRevenue: '$#,##0.00',
+  averageSessionDuration: '#,##0"s"',
+  userEngagementDuration: '#,##0"s"'
+};
+
+/**
+ * Creates (or rebuilds) a report sheet from real GA4 data. Nothing is written
+ * unless the API call succeeded.
  */
 function createReportSheet(reportConfig) {
   try {
-    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    
-    // Create or get report sheet
+    const spreadsheet = getBoundSpreadsheet_();
     const sheetName = reportConfig.name || `GA Report ${new Date().toLocaleDateString()}`;
-    let sheet;
-    
-    try {
-      sheet = spreadsheet.getSheetByName(sheetName);
-      if (sheet) {
-        sheet.clear(); // Clear existing data
-      }
-    } catch (e) {
-      // Sheet doesn't exist, create it
-    }
-    
-    if (!sheet) {
-      sheet = spreadsheet.insertSheet(sheetName);
-    }
-    
-    // Pull data
+
+    // Pull data FIRST so a failed API call never clears an existing sheet.
     const dataResult = pullGA4Data(
       reportConfig.propertyId,
       reportConfig.dateRange,
       reportConfig.metrics,
-      reportConfig.dimensions,
-      reportConfig.filters
+      reportConfig.dimensions
     );
-    
+
     if (!dataResult.success) {
       throw new Error(dataResult.error);
     }
-    
-    // Add report metadata
+
+    let sheet = resolveReportSheet_(spreadsheet, reportConfig.sheetId, sheetName);
+    if (sheet) {
+      sheet.clear();
+    } else {
+      sheet = spreadsheet.insertSheet(sheetName);
+    }
+
+    // Report metadata
     sheet.getRange(1, 1).setValue('AnalyticsFlow Report').setFontWeight('bold').setFontSize(16);
     sheet.getRange(2, 1).setValue(`Property: ${reportConfig.propertyName || reportConfig.propertyId}`);
     sheet.getRange(3, 1).setValue(`Date Range: ${reportConfig.dateRange.startDate} to ${reportConfig.dateRange.endDate}`);
-    sheet.getRange(4, 1).setValue(`Generated: ${new Date().toLocaleString()}`);
-    
-    // Add headers
+    sheet.getRange(4, 1).setValue(`Pulled from the GA4 Data API: ${new Date().toLocaleString()}`);
+    if (dataResult.quotaTruncated) {
+      sheet.getRange(5, 1).setValue(
+        `Showing ${dataResult.rowCount} of ${dataResult.totalRowsAvailable} rows — raise "Max Rows Per Report" in Settings to pull more.`
+      );
+    }
+
+    // Headers
     const headers = dataResult.data.headers;
     const headerRange = sheet.getRange(6, 1, 1, headers.length);
     headerRange.setValues([headers]);
     headerRange.setFontWeight('bold');
     headerRange.setBackground('#4285f4');
     headerRange.setFontColor('white');
-    
-    // Add data
+
+    // Data
     if (dataResult.data.rows.length > 0) {
-      const dataRange = sheet.getRange(7, 1, dataResult.data.rows.length, headers.length);
-      dataRange.setValues(dataResult.data.rows);
-      
-      // Format number columns
+      sheet.getRange(7, 1, dataResult.data.rows.length, headers.length).setValues(dataResult.data.rows);
+
       headers.forEach((header, index) => {
-        const colRange = sheet.getRange(7, index + 1, dataResult.data.rows.length, 1);
-        if (['sessions', 'users', 'pageviews', 'conversions'].includes(header)) {
-          colRange.setNumberFormat('#,##0');
-        } else if (['bounceRate'].includes(header)) {
-          colRange.setNumberFormat('0.00%');
-        } else if (['revenue'].includes(header)) {
-          colRange.setNumberFormat('$#,##0.00');
-        } else if (['sessionDuration'].includes(header)) {
-          colRange.setNumberFormat('#,##0"s"');
+        const format = GA4_NUMBER_FORMATS[header];
+        if (format) {
+          sheet.getRange(7, index + 1, dataResult.data.rows.length, 1).setNumberFormat(format);
         }
       });
     }
-    
-    // Auto-resize columns
+
     sheet.autoResizeColumns(1, headers.length);
-    
-    // Freeze header row
     sheet.setFrozenRows(6);
-    
-    // Save report configuration
+
+    // Save report configuration, including the sheet ID for reliable refreshes.
+    reportConfig.sheetId = sheet.getSheetId();
+    reportConfig.rowsImported = dataResult.data.rows.length;
     saveReportConfig(sheetName, reportConfig);
-    
+
     return {
       success: true,
-      sheet: sheet,
       sheetName: sheetName,
-      rowsImported: dataResult.data.rows.length
+      rowsImported: dataResult.data.rows.length,
+      totalRowsAvailable: dataResult.totalRowsAvailable
     };
-    
+
   } catch (error) {
     console.error('Error creating report sheet:', error);
     return {
       success: false,
-      error: error.message
+      error: error.message || String(error)
     };
   }
 }
@@ -466,13 +490,14 @@ function refreshReport(sheetName) {
 }
 
 /**
- * Refreshes all reports
+ * Refreshes all reports. `success` is true only when every report refreshed;
+ * per-report errors are always returned so the caller can show them.
  */
 function refreshAllReports() {
   try {
     const reports = getAllReportConfigs();
     const results = [];
-    
+
     for (const report of reports) {
       try {
         const result = refreshReport(report.sheetName);
@@ -486,24 +511,56 @@ function refreshAllReports() {
         results.push({
           sheetName: report.sheetName,
           success: false,
-          error: error.message
+          error: error.message || String(error)
         });
       }
     }
-    
+
+    const failed = results.filter(r => !r.success);
+
     return {
-      success: true,
+      success: failed.length === 0,
       results: results,
-      totalReports: reports.length
+      totalReports: reports.length,
+      failedReports: failed.length,
+      error: failed.length > 0
+        ? `${failed.length} of ${reports.length} reports failed to refresh.`
+        : undefined
     };
-    
+
   } catch (error) {
     console.error('Error refreshing all reports:', error);
     return {
       success: false,
-      error: error.message
+      error: error.message || String(error),
+      results: [],
+      totalReports: 0,
+      failedReports: 0
     };
   }
+}
+
+/**
+ * Menu entry for "Refresh All Reports" — reports what actually happened.
+ */
+function refreshAllReportsFromMenu() {
+  const ui = SpreadsheetApp.getUi();
+  const result = refreshAllReports();
+
+  if (result.totalReports === 0) {
+    ui.alert('AnalyticsFlow', 'No saved reports to refresh. Create one from the Analytics Connector sidebar.', ui.ButtonSet.OK);
+    return;
+  }
+
+  const succeeded = result.results.filter(r => r.success);
+  let message = `Refreshed ${succeeded.length} of ${result.totalReports} reports.`;
+
+  const failures = result.results.filter(r => !r.success);
+  if (failures.length > 0) {
+    message += '\n\nFailed:\n' + failures.map(f => `• ${f.sheetName}: ${f.error}`).join('\n');
+  }
+
+  ui.alert('AnalyticsFlow', message, ui.ButtonSet.OK);
 }
 
 /**
@@ -614,20 +671,30 @@ function createScheduledRefresh(scheduleConfig) {
 }
 
 /**
- * Executes scheduled refresh (trigger function)
+ * Executes scheduled refresh (trigger function).
+ *
+ * Time-driven triggers have no active sheet and no UI, so this touches neither.
+ * getBoundSpreadsheet_() (via createReportSheet) raises a clear error if the
+ * container spreadsheet is unreachable, and each report resolves its own target
+ * sheet by stored sheet ID rather than by whatever sheet happens to be active.
  */
 function executeScheduledRefresh() {
   try {
     console.log('Executing scheduled refresh...');
-    
+
     const result = refreshAllReports();
-    
-    // Send notification email if enabled
+
+    if (result.failedReports > 0) {
+      console.error('Scheduled refresh had failures:',
+        result.results.filter(r => !r.success).map(r => r.sheetName + ': ' + r.error).join('; '));
+    }
+
+    // Notify on both outcomes when enabled — a silent failure is worse than an email.
     const settings = getUserSettings();
-    if (settings.emailNotifications && result.success) {
+    if (settings.emailNotifications && result.totalReports > 0) {
       sendRefreshNotification(result);
     }
-    
+
   } catch (error) {
     console.error('Error executing scheduled refresh:', error);
   }
@@ -643,6 +710,60 @@ function saveScheduleConfig(scheduleId, config) {
   } catch (error) {
     console.error('Error saving schedule config:', error);
     throw new Error('Failed to save schedule configuration');
+  }
+}
+
+/**
+ * Gets all saved schedule configurations
+ */
+function getScheduleConfigs() {
+  try {
+    const properties = PropertiesService.getDocumentProperties();
+    const allProps = properties.getProperties();
+    const schedules = [];
+
+    Object.keys(allProps).forEach(key => {
+      if (key.indexOf('analyticsflow_schedule_') === 0) {
+        try {
+          schedules.push(JSON.parse(allProps[key]));
+        } catch (e) {
+          console.warn('Could not parse schedule config:', key);
+        }
+      }
+    });
+
+    return { success: true, schedules: schedules };
+  } catch (error) {
+    console.error('Error getting schedule configs:', error);
+    return { success: false, error: error.message, schedules: [] };
+  }
+}
+
+/**
+ * Deletes a schedule (its trigger and saved configuration)
+ */
+function deleteSchedule(scheduleId) {
+  try {
+    const properties = PropertiesService.getDocumentProperties();
+    const key = `analyticsflow_schedule_${scheduleId}`;
+    const configStr = properties.getProperty(key);
+
+    if (configStr) {
+      try {
+        const config = JSON.parse(configStr);
+        if (config.triggerId) {
+          deleteScheduledTrigger(config.triggerId);
+        }
+      } catch (e) {
+        console.warn('Could not parse schedule config for deletion:', scheduleId);
+      }
+      properties.deleteProperty(key);
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error deleting schedule:', error);
+    return { success: false, error: error.message };
   }
 }
 
@@ -668,29 +789,37 @@ function deleteScheduledTrigger(triggerId) {
 function sendRefreshNotification(refreshResult) {
   try {
     const userEmail = Session.getActiveUser().getEmail();
-    const subject = `AnalyticsFlow: Reports Refreshed - ${refreshResult.results.length} Reports`;
-    
+    if (!userEmail) {
+      console.warn('No user email available; skipping refresh notification.');
+      return;
+    }
+
+    const failedCount = refreshResult.results.filter(r => !r.success).length;
+    const subject = failedCount > 0
+      ? `AnalyticsFlow: ${failedCount} of ${refreshResult.totalReports} reports failed to refresh`
+      : `AnalyticsFlow: ${refreshResult.totalReports} reports refreshed`;
+
     let body = `AnalyticsFlow Report Refresh Summary\n\n`;
     body += `Total Reports: ${refreshResult.totalReports}\n`;
     body += `Successful Refreshes: ${refreshResult.results.filter(r => r.success).length}\n`;
-    body += `Failed Refreshes: ${refreshResult.results.filter(r => !r.success).length}\n\n`;
-    
+    body += `Failed Refreshes: ${failedCount}\n\n`;
+
     body += `Report Details:\n`;
     refreshResult.results.forEach(result => {
       body += `• ${result.sheetName}: ${result.success ? 'Success' : 'Failed'} `;
-      if (result.success && result.rowsImported) {
-        body += `(${result.rowsImported} rows imported)`;
-      } else if (!result.success) {
+      if (result.success) {
+        body += `(${result.rowsImported || 0} rows imported from the GA4 Data API)`;
+      } else {
         body += `(Error: ${result.error})`;
       }
       body += `\n`;
     });
-    
+
     body += `\nRefresh Time: ${new Date().toLocaleString()}\n`;
     body += `\nThis is an automated message from AnalyticsFlow.`;
-    
-    GmailApp.sendEmail(userEmail, subject, body);
-    
+
+    MailApp.sendEmail(userEmail, subject, body);
+
   } catch (error) {
     console.error('Error sending refresh notification:', error);
   }
@@ -761,7 +890,7 @@ function getDashboardData() {
   try {
     const reports = getAllReportConfigs();
     const recentReports = reports.slice(0, 5);
-    
+
     // Calculate summary statistics
     const totalReports = reports.length;
     const recentRefreshes = reports.filter(r => {
@@ -771,17 +900,22 @@ function getDashboardData() {
       oneDayAgo.setDate(oneDayAgo.getDate() - 1);
       return lastUpdate > oneDayAgo;
     }).length;
-    
+
+    // Sum of rows actually written by the last successful pull of each report.
+    const totalRowsImported = reports.reduce(
+      (sum, report) => sum + (typeof report.rowsImported === 'number' ? report.rowsImported : 0), 0);
+
     return {
       success: true,
       totalReports: totalReports,
       recentRefreshes: recentRefreshes,
       recentReports: recentReports,
+      totalRowsImported: totalRowsImported,
       lastRefresh: reports.length > 0 ? reports.reduce((latest, report) => {
         return (!latest.lastUpdated || report.lastUpdated > latest.lastUpdated) ? report : latest;
       }).lastUpdated : null
     };
-    
+
   } catch (error) {
     console.error('Error getting dashboard data:', error);
     return {
@@ -792,30 +926,33 @@ function getDashboardData() {
 }
 
 /**
- * Gets available metrics and dimensions for GA4
+ * GA4 Data API metric and dimension names. These are the literal API names sent
+ * in runReport requests — the UA-era names (users, pageviews, sessionDuration,
+ * revenue, source, medium) do not exist in GA4 and have been replaced.
  */
 function getAvailableMetricsAndDimensions() {
   return {
     metrics: [
       { id: 'sessions', name: 'Sessions', description: 'Total number of sessions' },
-      { id: 'users', name: 'Users', description: 'Total number of users' },
-      { id: 'newUsers', name: 'New Users', description: 'Number of new users' },
-      { id: 'pageviews', name: 'Page Views', description: 'Total number of page views' },
-      { id: 'screenPageViews', name: 'Screen Page Views', description: 'Screen page views for GA4' },
-      { id: 'bounceRate', name: 'Bounce Rate', description: 'Percentage of single-page sessions' },
-      { id: 'sessionDuration', name: 'Session Duration', description: 'Average session duration' },
-      { id: 'conversions', name: 'Conversions', description: 'Total conversions' },
-      { id: 'conversionRate', name: 'Conversion Rate', description: 'Percentage of sessions with conversions' },
-      { id: 'revenue', name: 'Revenue', description: 'Total revenue' }
+      { id: 'totalUsers', name: 'Total Users', description: 'Distinct users with at least one event' },
+      { id: 'activeUsers', name: 'Active Users', description: 'Users with an engaged session' },
+      { id: 'newUsers', name: 'New Users', description: 'Users who interacted with the site for the first time' },
+      { id: 'screenPageViews', name: 'Views', description: 'Screen and page views' },
+      { id: 'eventCount', name: 'Event Count', description: 'Total events' },
+      { id: 'bounceRate', name: 'Bounce Rate', description: 'Percentage of sessions that were not engaged' },
+      { id: 'engagementRate', name: 'Engagement Rate', description: 'Percentage of sessions that were engaged' },
+      { id: 'averageSessionDuration', name: 'Avg Session Duration', description: 'Average session length in seconds' },
+      { id: 'conversions', name: 'Conversions', description: 'Total conversion events' },
+      { id: 'totalRevenue', name: 'Total Revenue', description: 'Sum of purchase, subscription and ad revenue' }
     ],
     dimensions: [
-      { id: 'date', name: 'Date', description: 'Date of the session' },
-      { id: 'source', name: 'Source', description: 'Traffic source' },
-      { id: 'medium', name: 'Medium', description: 'Traffic medium' },
-      { id: 'campaign', name: 'Campaign', description: 'Campaign name' },
-      { id: 'pagePath', name: 'Page Path', description: 'Page path' },
+      { id: 'date', name: 'Date', description: 'Date in YYYYMMDD form' },
+      { id: 'sessionSource', name: 'Session Source', description: 'Source that started the session' },
+      { id: 'sessionMedium', name: 'Session Medium', description: 'Medium that started the session' },
+      { id: 'sessionCampaignName', name: 'Session Campaign', description: 'Campaign that started the session' },
+      { id: 'pagePath', name: 'Page Path', description: 'Page path without the domain' },
       { id: 'pageTitle', name: 'Page Title', description: 'Page title' },
-      { id: 'deviceCategory', name: 'Device Category', description: 'Device category (desktop, mobile, tablet)' },
+      { id: 'deviceCategory', name: 'Device Category', description: 'Desktop, mobile or tablet' },
       { id: 'country', name: 'Country', description: 'User country' },
       { id: 'city', name: 'City', description: 'User city' },
       { id: 'browser', name: 'Browser', description: 'Browser name' },
@@ -889,15 +1026,15 @@ function showAbout() {
   ui.alert(
     'About AnalyticsFlow',
     `AnalyticsFlow v${ANALYTICSFLOW_VERSION}\n\n` +
-    'Google Analytics Data Integration for Google Sheets\n' +
+    'Google Analytics 4 data integration for Google Sheets\n' +
     'Created by Isreal Oyarinde\n\n' +
-    'Features:\n' +
-    '• Direct GA4 and Universal Analytics integration\n' +
-    '• Custom report building with multiple metrics\n' +
-    '• Automated data refreshes and scheduling\n' +
-    '• Advanced filtering and segmentation\n' +
-    '• Professional dashboards and visualizations\n' +
-    '• Email notifications for report updates',
+    'What it does:\n' +
+    '• Lists your GA4 properties via the Analytics Admin API\n' +
+    '• Pulls real data via the GA4 Data API runReport endpoint\n' +
+    '• Rebuilds report sheets on a daily, weekly or monthly trigger\n' +
+    '• Emails you a summary of each scheduled refresh\n\n' +
+    'Not supported: Universal Analytics (retired by Google), filters and\n' +
+    'segments, and chart generation.',
     ui.ButtonSet.OK
   );
 }
@@ -918,4 +1055,16 @@ function getVersion() {
     name: 'AnalyticsFlow',
     author: 'Isreal Oyarinde'
   };
+}
+
+/**
+ * Runs once, the moment the add-on is installed.
+ *
+ * Without this the menu only appears the next time the file is opened, so a
+ * new user installs the add-on, looks at an unchanged spreadsheet, and
+ * reasonably concludes it is broken. onOpen builds the same menu, so this
+ * simply runs it now.
+ */
+function onInstall(e) {
+  onOpen(e);
 }

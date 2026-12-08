@@ -630,11 +630,11 @@
                     <div class="custom-dates" id="customDates">
                         <div class="date-inputs">
                             <div>
-                                <label>Start Date</label>
+                                <label for="startDate">Start Date</label>
                                 <input type="date" id="startDate">
                             </div>
                             <div>
-                                <label>End Date</label>
+                                <label for="endDate">End Date</label>
                                 <input type="date" id="endDate">
                             </div>
                         </div>
@@ -683,7 +683,7 @@
                 </div>
                 <div class="section-content">
                     <div class="form-group">
-                        <label>Report Name</label>
+                        <label for="reportName">Report Name</label>
                         <input type="text" id="reportName" placeholder="My Analytics Report">
                     </div>
                     
@@ -697,9 +697,6 @@
                     <div class="button-group">
                         <button class="button success" onclick="createReport()" id="createReportBtn" disabled>
                             Create Report
-                        </button>
-                        <button class="button secondary" onclick="previewReport()" id="previewReportBtn" disabled>
-                            Preview Data
                         </button>
                     </div>
                 </div>
@@ -734,12 +731,9 @@
                         <button class="button success" onclick="refreshAllReports()">
                             Refresh All Reports
                         </button>
-                        <button class="button secondary" onclick="exportReportsList()">
-                            Export Reports List
-                        </button>
                     </div>
                     <div class="help-text">
-                        💡 Bulk actions apply to all reports in your spreadsheet.
+                        💡 Re-runs every saved report against the GA4 Data API and rebuilds its sheet.
                     </div>
                 </div>
             </div>
@@ -768,8 +762,8 @@
                             <div class="stat-label">Last Refresh</div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-number" id="totalDataPoints">0</div>
-                            <div class="stat-label">Data Points</div>
+                            <div class="stat-number" id="totalRowsImported">0</div>
+                            <div class="stat-label">Rows Imported</div>
                         </div>
                     </div>
                 </div>
@@ -800,23 +794,23 @@
             <div class="section-content">
                 <div class="help-text">
                     <strong>Getting Started:</strong><br>
-                    1. Connect to your Google Analytics property<br>
-                    2. Select metrics (sessions, users, pageviews, etc.)<br>
-                    3. Choose dimensions (date, source, page, etc.)<br>
+                    1. Pick one of your GA4 properties above<br>
+                    2. Select metrics (sessions, total users, views, etc.)<br>
+                    3. Choose dimensions (date, session source, page path, etc.)<br>
                     4. Set your date range and create the report<br><br>
-                    
-                    <strong>Best Practices:</strong><br>
-                    • Start with basic metrics like sessions and users<br>
-                    • Include the date dimension for time-series analysis<br>
-                    • Use descriptive report names for easy identification<br>
-                    • Enable auto-refresh for regularly updated reports<br><br>
-                    
+
+                    <strong>Notes:</strong><br>
+                    • Data comes live from the GA4 Data API on your account — nothing is cached or estimated<br>
+                    • Universal Analytics properties are not supported; UA was retired by Google<br>
+                    • Not every metric and dimension can be combined; GA4 rejects incompatible pairs and the error is shown as-is<br>
+                    • Include the date dimension for time-series analysis<br><br>
+
                     <strong>Common Metrics:</strong><br>
-                    • Sessions: Total website sessions<br>
-                    • Users: Unique visitors to your site<br>
-                    • Page Views: Total pages viewed<br>
-                    • Bounce Rate: Single-page session percentage<br>
-                    • Conversions: Goal completions and events
+                    • Sessions: Total sessions<br>
+                    • Total Users: Distinct users with at least one event<br>
+                    • Views: Screen and page views<br>
+                    • Bounce Rate: Percentage of sessions that were not engaged<br>
+                    • Conversions: Conversion events
                 </div>
             </div>
         </div>
@@ -892,82 +886,90 @@
         function loadProperties() {
             const propertyList = document.getElementById('propertyList');
             propertyList.innerHTML = '<div class="loading"><div class="spinner"></div><div>Loading properties...</div></div>';
-            
+
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (result.success) {
                         properties = result.properties;
                         displayProperties(result.properties);
                     } else {
-                        // Fallback to sample data
-                        google.script.run
-                            .withSuccessHandler(function(sampleResult) {
-                                properties = sampleResult.properties;
-                                displayProperties(sampleResult.properties);
-                                showAlert('Using sample properties. Connect your Google Analytics account for real data.', 'info');
-                            })
-                            .getSampleGA4Properties();
+                        properties = [];
+                        selectedProperty = null;
+                        showPropertyError(result.error);
+                        checkReportRequirements();
                     }
                 })
                 .withFailureHandler(function(error) {
                     console.error('Error loading properties:', error);
-                    // Load sample data on error
-                    google.script.run
-                        .withSuccessHandler(function(sampleResult) {
-                            properties = sampleResult.properties;
-                            displayProperties(sampleResult.properties);
-                            showAlert('Loading sample properties. Please check your Analytics connection.', 'warning');
-                        })
-                        .getSampleGA4Properties();
+                    properties = [];
+                    selectedProperty = null;
+                    showPropertyError(error.message || error.toString());
+                    checkReportRequirements();
                 })
                 .getGA4Properties();
         }
 
+        function showPropertyError(message) {
+            document.getElementById('propertyList').innerHTML = `
+                <div class="empty-state">
+                    <div class="icon">⚠️</div>
+                    <div>Could not load your GA4 properties</div>
+                    <div style="font-size: 12px; margin-top: 8px;">${escapeHtml(message)}</div>
+                </div>
+            `;
+        }
+
         function displayProperties(propertyList) {
             const container = document.getElementById('propertyList');
-            
+
             if (!propertyList || propertyList.length === 0) {
                 container.innerHTML = `
                     <div class="empty-state">
                         <div class="icon">🔗</div>
-                        <div>No properties found</div>
-                        <div style="font-size: 12px; margin-top: 8px;">Make sure you have access to Google Analytics properties</div>
+                        <div>No GA4 properties found</div>
+                        <div style="font-size: 12px; margin-top: 8px;">This Google account has no GA4 properties it can read. Universal Analytics properties are not supported.</div>
                     </div>
                 `;
                 return;
             }
 
             let html = '';
-            propertyList.forEach(property => {
+            propertyList.forEach((property, index) => {
                 html += `
-                    <div class="property-item" data-property-id="${property.propertyId}" onclick="selectProperty('${property.propertyId}')">
+                    <div class="property-item" data-property-index="${index}">
                         <div class="property-name">
                             ${escapeHtml(property.propertyName)}
-                            <span class="property-type">${property.type}</span>
+                            <span class="property-type">${escapeHtml(property.type)}</span>
                         </div>
                         <div class="property-details">
-                            Account: ${escapeHtml(property.accountName)} | ${escapeHtml(property.websiteUrl || '')}
+                            Account: ${escapeHtml(property.accountName)} | ID: ${escapeHtml(property.propertyNumericId)}
                         </div>
                     </div>
                 `;
             });
 
             container.innerHTML = html;
+
+            container.querySelectorAll('.property-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    selectProperty(parseInt(this.getAttribute('data-property-index'), 10));
+                });
+            });
         }
 
-        function selectProperty(propertyId) {
-            // Update UI
+        function selectProperty(index) {
+            const property = properties[index];
+            if (!property) return;
+
             document.querySelectorAll('.property-item').forEach(item => {
                 item.classList.remove('selected');
             });
-            document.querySelector(`[data-property-id="${propertyId}"]`).classList.add('selected');
-            
-            // Update selected property
-            selectedProperty = properties.find(p => p.propertyId === propertyId);
-            
-            // Enable report creation if other requirements are met
+            document.querySelector(`[data-property-index="${index}"]`).classList.add('selected');
+
+            selectedProperty = property;
+
             checkReportRequirements();
-            
+
             showAlert(`Selected property: ${selectedProperty.propertyName}`, 'success');
         }
 
@@ -993,9 +995,9 @@
                 html += `
                     <div class="metric-item">
                         <input type="checkbox" id="metric-${metric.id}" value="${metric.id}" onchange="toggleMetric('${metric.id}')">
-                        <label for="metric-${metric.id}">${metric.name}</label>
+                        <label for="metric-${metric.id}">${escapeHtml(metric.name)}</label>
                     </div>
-                    <div class="metric-description">${metric.description}</div>
+                    <div class="metric-description">${escapeHtml(metric.description)}</div>
                 `;
             });
 
@@ -1010,9 +1012,9 @@
                 html += `
                     <div class="dimension-item">
                         <input type="checkbox" id="dimension-${dimension.id}" value="${dimension.id}" onchange="toggleDimension('${dimension.id}')">
-                        <label for="dimension-${dimension.id}">${dimension.name}</label>
+                        <label for="dimension-${dimension.id}">${escapeHtml(dimension.name)}</label>
                     </div>
-                    <div class="dimension-description">${dimension.description}</div>
+                    <div class="dimension-description">${escapeHtml(dimension.description)}</div>
                 `;
             });
 
@@ -1059,7 +1061,7 @@
             selectedMetrics.forEach(metricId => {
                 const metric = availableMetrics.find(m => m.id === metricId);
                 if (metric) {
-                    html += `<span class="item-tag">${metric.name}</span>`;
+                    html += `<span class="item-tag">${escapeHtml(metric.name)}</span>`;
                 }
             });
             displayElement.innerHTML = html;
@@ -1075,7 +1077,7 @@
             selectedDimensions.forEach(dimensionId => {
                 const dimension = availableDimensions.find(d => d.id === dimensionId);
                 if (dimension) {
-                    html += `<span class="item-tag">${dimension.name}</span>`;
+                    html += `<span class="item-tag">${escapeHtml(dimension.name)}</span>`;
                 }
             });
             displayElement.innerHTML = html;
@@ -1110,17 +1112,15 @@
 
         function checkReportRequirements() {
             const createBtn = document.getElementById('createReportBtn');
-            const previewBtn = document.getElementById('previewReportBtn');
-            
+
             const hasProperty = selectedProperty !== null;
             const hasMetrics = selectedMetrics.length > 0;
             const hasDimensions = selectedDimensions.length > 0;
-            
+
             const canCreate = hasProperty && hasMetrics;
-            
+
             createBtn.disabled = !canCreate;
-            previewBtn.disabled = !canCreate;
-            
+
             if (canCreate && !hasDimensions) {
                 showAlert('Consider adding dimensions like "date" or "source" for more detailed reports', 'info');
             }
@@ -1153,11 +1153,15 @@
             google.script.run
                 .withSuccessHandler(function(result) {
                     if (result.success) {
-                        showAlert(`Report "${reportName}" created successfully! ${result.rowsImported} rows imported.`, 'success');
-                        
+                        let message = `Report "${reportName}" created — ${result.rowsImported} rows pulled from GA4.`;
+                        if (result.totalRowsAvailable > result.rowsImported) {
+                            message += ` GA4 has ${result.totalRowsAvailable} matching rows; raise "Max Rows Per Report" in Settings to pull more.`;
+                        }
+                        showAlert(message, 'success');
+
                         // Reset form
                         resetReportForm();
-                        
+
                         // Refresh reports list
                         loadReports();
                         refreshDashboard();
@@ -1167,7 +1171,7 @@
                 })
                 .withFailureHandler(function(error) {
                     console.error('Error creating report:', error);
-                    showAlert('Error creating report', 'error');
+                    showAlert('Error creating report: ' + (error.message || error.toString()), 'error');
                 })
                 .createReportSheet(reportConfig);
         }
@@ -1229,10 +1233,6 @@
             checkReportRequirements();
         }
 
-        function previewReport() {
-            showAlert('Report preview shows sample data structure. Create the report to see actual analytics data.', 'info');
-        }
-
         function loadReports() {
             google.script.run
                 .withSuccessHandler(function(reportConfigs) {
@@ -1282,23 +1282,33 @@
 
         function refreshAllReports() {
             showAlert('Refreshing all reports...', 'info');
-            
+
             google.script.run
                 .withSuccessHandler(function(result) {
-                    if (result.success) {
-                        const successful = result.results.filter(r => r.success).length;
-                        const total = result.totalReports;
-                        
-                        showAlert(`Report refresh completed! ${successful}/${total} reports updated successfully.`, 'success');
-                        loadReports();
-                        refreshDashboard();
+                    loadReports();
+                    refreshDashboard();
+
+                    if (result.totalReports === 0) {
+                        showAlert('No saved reports to refresh.', 'info');
+                        return;
+                    }
+
+                    const failures = (result.results || []).filter(r => !r.success);
+                    const successful = result.totalReports - failures.length;
+
+                    if (failures.length === 0) {
+                        showAlert(`Refreshed ${successful}/${result.totalReports} reports from GA4.`, 'success');
                     } else {
-                        showAlert('Error refreshing reports: ' + result.error, 'error');
+                        showAlert(
+                            `Refreshed ${successful}/${result.totalReports}. Failed: ` +
+                            failures.map(f => f.sheetName + ' — ' + f.error).join('; '),
+                            'error'
+                        );
                     }
                 })
                 .withFailureHandler(function(error) {
                     console.error('Error refreshing reports:', error);
-                    showAlert('Error refreshing reports', 'error');
+                    showAlert('Error refreshing reports: ' + (error.message || error.toString()), 'error');
                 })
                 .refreshAllReports();
         }
@@ -1321,8 +1331,8 @@
             document.getElementById('recentRefreshes').textContent = data.recentRefreshes || 0;
             document.getElementById('lastRefreshTime').textContent = data.lastRefresh ? 
                 new Date(data.lastRefresh).toLocaleDateString() : 'Never';
-            document.getElementById('totalDataPoints').textContent = data.totalReports * 1000 || 0; // Estimate
-            
+            document.getElementById('totalRowsImported').textContent = data.totalRowsImported || 0;
+
             // Display recent reports
             const recentContainer = document.getElementById('recentReportsList');
             if (data.recentReports && data.recentReports.length > 0) {
@@ -1350,9 +1360,9 @@
         }
 
         function createQuickReport() {
-            // Auto-select common metrics and dimensions
-            selectedMetrics = ['sessions', 'users', 'pageviews'];
-            selectedDimensions = ['date', 'source'];
+            // Auto-select common GA4 metrics and dimensions
+            selectedMetrics = ['sessions', 'totalUsers', 'screenPageViews'];
+            selectedDimensions = ['date', 'sessionSource'];
             
             // Update checkboxes
             selectedMetrics.forEach(metricId => {
@@ -1373,10 +1383,6 @@
             switchTab('create');
             
             showAlert('Quick report template applied! Select a property and create your report.', 'success');
-        }
-
-        function exportReportsList() {
-            showAlert('Export functionality would create a summary of all reports in a new sheet', 'info');
         }
 
         function openScheduler() {
@@ -1419,10 +1425,10 @@
         }
 
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
+      return String(text == null ? '' : text).replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
     </script>
 </body>
 </html>
